@@ -7,13 +7,8 @@ export function isLocale(value: string | null | undefined): value is Locale {
   return value === "en" || value === "ko";
 }
 
-/** Prefer Korea by IP; otherwise use Accept-Language. */
-export function inferLocale(countryCode: string | null | undefined, acceptLanguage: string | null | undefined): Locale {
-  const country = (countryCode || "").toUpperCase();
-  if (country === "KR") return "ko";
-
-  const al = (acceptLanguage || "").toLowerCase();
-  if (al.includes("ko")) return "ko";
+/** Default locale is English. Auto-detect (IP / Accept-Language) is disabled. */
+export function inferLocale(): Locale {
   return "en";
 }
 
@@ -23,5 +18,5 @@ export function resolveLocale(options: {
   acceptLanguage?: string | null;
 }): Locale {
   if (isLocale(options.cookie)) return options.cookie;
-  return inferLocale(options.country, options.acceptLanguage);
+  return "en";
 }

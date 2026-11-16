@@ -8,7 +8,5 @@ export async function getRequestLocale(): Promise<Locale> {
 
   return resolveLocale({
     cookie: cookieStore.get(LOCALE_COOKIE)?.value,
-    country: headerStore.get("x-vercel-ip-country") || headerStore.get("cf-ipcountry"),
-    acceptLanguage: headerStore.get("accept-language"),
   });
 }

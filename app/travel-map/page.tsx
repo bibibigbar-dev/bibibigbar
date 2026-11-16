@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { TravelMap } from "@/components/travel-map";
 import { getBlogRepository } from "@/lib/blog";
 import { blogMenuHref } from "@/lib/blog/config";
+import { resolvePostDestination } from "@/lib/blog/destination";
 import { getRequestLocale } from "@/lib/get-locale";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,16 +24,16 @@ export default async function TravelMapPage() {
   const posts = await getBlogRepository().listPublished();
   const blogBase = blogMenuHref().replace(/\/$/, "");
   const blogPosts = posts
-    .filter((post) => post.destination.trim())
     .map((post) => ({
       slug: post.slug,
       title: post.title,
       excerpt: post.excerpt,
       category: post.category,
-      destination: post.destination,
+      destination: resolvePostDestination(post.destination, post.title),
       publishedAt: post.publishedAt,
       href: `${blogBase}/${post.slug}`,
-    }));
+    }))
+    .filter((post) => post.destination);
 
   return <TravelMap initialLocale={locale} posts={blogPosts} />;
 }

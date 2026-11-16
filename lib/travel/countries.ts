@@ -28,6 +28,24 @@ export interface ResolvedCountry {
 
 export const countries: Country[] = [
   {
+    code: "KOR",
+    flag: "🇰🇷",
+    name: { en: "Korea", ko: "한국" },
+    region: { en: "Asia", ko: "아시아" },
+    entry: {
+      en: "Confirm passport validity and any arrival card or quarantine notices that apply to your trip.",
+      ko: "여권 유효기간과 본인에게 해당하는 입국 신고·방역 안내를 확인하세요.",
+    },
+    preparation: {
+      en: "Check Visit Korea and Korea Immigration for the latest visitor guidance.",
+      ko: "Visit Korea와 출입국·외국인정책본부에서 최신 방문자 안내를 확인하세요.",
+    },
+    official: [
+      { label: { en: "Visit Korea", ko: "Visit Korea" }, url: "https://english.visitkorea.or.kr/" },
+      { label: { en: "Korea Immigration", ko: "출입국·외국인정책본부" }, url: "https://www.immigration.go.kr/" },
+    ],
+  },
+  {
     code: "JPN",
     flag: "🇯🇵",
     name: { en: "Japan", ko: "일본" },

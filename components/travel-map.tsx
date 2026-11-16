@@ -74,6 +74,9 @@ const aliases: Record<string, string> = {
   "United Kingdom": "GBR",
   "New Zealand": "NZL",
   Canada: "CAN",
+  "South Korea": "KOR",
+  Korea: "KOR",
+  "Republic of Korea": "KOR",
 };
 
 function countryCode(feature: Feature): string {
@@ -95,7 +98,11 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
   const locale = initialLocale;
   const copy = getTravelMapCopy(locale);
   const localized = useMemo(() => resolveCountries(locale), [locale]);
-  const [selectedCode, setSelectedCode] = useState(localized[0]?.code || "JPN");
+  const countriesWithPosts = useMemo(
+    () => localized.filter((country) => posts.some((post) => postMatchesCountry(post.destination, country.code))),
+    [localized, posts],
+  );
+  const [selectedCode, setSelectedCode] = useState(countriesWithPosts[0]?.code || "");
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState<string>(copy.regions[0]);
   const [features, setFeatures] = useState<Feature[]>([]);
@@ -105,6 +112,16 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
     setRegion(getTravelMapCopy(locale).regions[0]);
     setSearch("");
   }, [locale]);
+
+  useEffect(() => {
+    if (!countriesWithPosts.length) {
+      setSelectedCode("");
+      return;
+    }
+    if (!countriesWithPosts.some((country) => country.code === selectedCode)) {
+      setSelectedCode(countriesWithPosts[0].code);
+    }
+  }, [countriesWithPosts, selectedCode]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -120,22 +137,22 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
     return () => controller.abort();
   }, []);
 
-  const selected = localized.find((c) => c.code === selectedCode) || localized[0];
+  const selected = countriesWithPosts.find((c) => c.code === selectedCode) || countriesWithPosts[0];
 
   const filtered = useMemo(() => {
     const key = regionFilterKey(locale, region);
     const q = search.trim().toLowerCase();
-    return localized.filter((c) => {
+    return countriesWithPosts.filter((c) => {
       const raw = countries.find((item) => item.code === c.code);
       const regionMatch = key === "all" || raw?.region.en === key;
       const searchMatch = !q || `${c.name} ${c.nameEn} ${c.code}`.toLowerCase().includes(q);
       return regionMatch && searchMatch;
     });
-  }, [localized, locale, region, search]);
+  }, [countriesWithPosts, locale, region, search]);
 
   const countryPosts = useMemo(
-    () => posts.filter((post) => postMatchesCountry(post.destination, selected.code)),
-    [posts, selected.code],
+    () => (selected ? posts.filter((post) => postMatchesCountry(post.destination, selected.code)) : []),
+    [posts, selected],
   );
 
   return (
@@ -193,8 +210,8 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
               <rect width="900" height="450" fill={MAP_BG} />
               {features.map((feature, i) => {
                 const code = countryCode(feature);
-                const active = code === selected.code;
-                const available = localized.some((c) => c.code === code);
+                const active = Boolean(selected && code === selected.code);
+                const available = countriesWithPosts.some((c) => c.code === code);
                 return (
                   <path
                     key={i}
@@ -208,7 +225,7 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
                       if (available) setSelectedCode(code);
                     }}
                   >
-                    {available ? <title>{localized.find((c) => c.code === code)?.name}</title> : null}
+                    {available ? <title>{countriesWithPosts.find((c) => c.code === code)?.name}</title> : null}
                   </path>
                 );
               })}
@@ -225,8 +242,8 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
               <button
                 key={c.code}
                 type="button"
-                className={selected.code === c.code ? "is-active" : undefined}
-                aria-pressed={selected.code === c.code}
+                className={selected?.code === c.code ? "is-active" : undefined}
+                aria-pressed={selected?.code === c.code}
                 onClick={() => setSelectedCode(c.code)}
               >
                 {c.flag} {c.name}
@@ -236,50 +253,56 @@ export function TravelMap({ initialLocale, posts }: TravelMapProps) {
           </div>
         </div>
 
-        <aside className="travel-map-aside" aria-live="polite">
-          <div className="travel-map-aside-hero">
-            <span className="travel-map-aside-kicker">
-              {copy.guideLabel} · {selected.region}
-            </span>
-            <h2>{selected.name}</h2>
-            <p>
-              {selected.nameEn.toUpperCase()} {selected.flag}
-            </p>
-          </div>
+        {selected ? (
+          <aside className="travel-map-aside" aria-live="polite">
+            <div className="travel-map-aside-hero">
+              <span className="travel-map-aside-kicker">
+                {copy.guideLabel} · {selected.region}
+              </span>
+              <h2>{selected.name}</h2>
+              <p>
+                {selected.nameEn.toUpperCase()} {selected.flag}
+              </p>
+            </div>
 
-          <div className="travel-map-aside-block">
-            <span>
-              {copy.posts} · {countryPosts.length}
-            </span>
-            {countryPosts.length ? (
-              <div className="travel-map-post-list">
-                {countryPosts.map((post) => (
-                  <a key={post.slug} href={post.href} className="travel-map-post">
-                    <strong>{post.title}</strong>
-                    <em>
-                      {[post.category, shortDate(post.publishedAt, locale)].filter(Boolean).join(" · ")}
-                    </em>
-                    {post.excerpt ? <span>{post.excerpt}</span> : null}
-                    <b>{copy.openPost} →</b>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <p>{copy.postsEmpty}</p>
-            )}
-          </div>
+            <div className="travel-map-aside-block">
+              <span>
+                {copy.posts} · {countryPosts.length}
+              </span>
+              {countryPosts.length ? (
+                <div className="travel-map-post-list">
+                  {countryPosts.map((post) => (
+                    <a key={post.slug} href={post.href} className="travel-map-post">
+                      <strong>{post.title}</strong>
+                      <em>
+                        {[post.category, shortDate(post.publishedAt, locale)].filter(Boolean).join(" · ")}
+                      </em>
+                      {post.excerpt ? <span>{post.excerpt}</span> : null}
+                      <b>{copy.openPost} →</b>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p>{copy.postsEmpty}</p>
+              )}
+            </div>
 
-          <div className="travel-map-aside-block travel-map-aside-links">
-            <span>{copy.official}</span>
-            {selected.official.map((o) => (
-              <a key={o.url} href={o.url} target="_blank" rel="noopener noreferrer">
-                <span>{o.label}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </div>
-          <p className="travel-map-disclaimer">{copy.disclaimer}</p>
-        </aside>
+            <div className="travel-map-aside-block travel-map-aside-links">
+              <span>{copy.official}</span>
+              {selected.official.map((o) => (
+                <a key={o.url} href={o.url} target="_blank" rel="noopener noreferrer">
+                  <span>{o.label}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </div>
+            <p className="travel-map-disclaimer">{copy.disclaimer}</p>
+          </aside>
+        ) : (
+          <aside className="travel-map-aside" aria-live="polite">
+            <p>{copy.postsEmpty}</p>
+          </aside>
+        )}
       </div>
     </div>
   );
