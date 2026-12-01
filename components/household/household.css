@@ -1,0 +1,1270 @@
+.household-shell {
+  --hh-blue: #1d3fe0;
+  --hh-blue-deep: #1532b8;
+  --hh-ink: #0b0b0f;
+  --hh-muted: #6e6a62;
+  --hh-line: #dedbd3;
+  --hh-soft: #e9e6df;
+  --hh-paper: #ffffff;
+  --hh-wash: #faf9f6;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--hh-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.household-shell .mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.household-shell .muted {
+  color: var(--hh-muted);
+}
+
+.household-topnav {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  border-bottom: 1px solid var(--hh-blue);
+  margin-bottom: 18px;
+  overflow-x: auto;
+}
+
+.household-topnav nav {
+  display: flex;
+  gap: 28px;
+}
+
+.household-topnav button {
+  border: 0;
+  background: transparent;
+  padding: 12px 0 11px;
+  font-size: 15px;
+  cursor: pointer;
+  margin-bottom: -1px;
+  color: var(--hh-muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.household-topnav button.is-active {
+  color: var(--hh-blue);
+  font-weight: 700;
+  border-bottom-color: var(--hh-blue);
+}
+
+.household-fx {
+  margin-left: auto;
+  padding-bottom: 12px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  color: var(--hh-muted);
+  white-space: nowrap;
+}
+
+.household-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  align-items: stretch;
+}
+
+.household-main {
+  flex: 1 1 640px;
+  min-width: 0;
+  padding-right: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.household-aside {
+  flex: 1 0 320px;
+  max-width: 100%;
+  border-left: 1px solid var(--hh-line);
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.household-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.household-header .title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--hh-blue);
+}
+
+.household-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.household-month-nav .title {
+  font-size: 34px;
+}
+
+.household-month-nav > button,
+.household-header-actions > .household-btn-primary,
+.household-btn-primary,
+.household-seg button,
+.row-actions button,
+.list-row button,
+.debt-row button,
+.household-modal button {
+  font-family: inherit;
+}
+
+.household-month-nav > button {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--hh-blue);
+  background: #fff;
+  color: var(--hh-blue);
+  cursor: pointer;
+}
+
+.household-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.household-btn-primary {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--hh-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.household-seg {
+  display: flex;
+  border: 1px solid var(--hh-blue);
+  background: #fff;
+}
+
+.household-seg.full {
+  height: 42px;
+  width: 100%;
+}
+
+.household-seg button {
+  border: 0;
+  padding: 7px 14px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--hh-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.household-seg button.is-active {
+  background: var(--hh-blue);
+  color: #fff;
+  font-weight: 700;
+}
+
+.household-seg .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.household-legend-help {
+  position: relative;
+}
+
+.household-legend-trigger {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hh-blue);
+  background: #fff;
+  color: var(--hh-blue);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.household-legend-help.is-open .household-legend-trigger {
+  background: var(--hh-blue);
+  color: #fff;
+}
+
+.household-legend-backdrop {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  z-index: 20;
+}
+
+.household-legend-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 21;
+  width: min(320px, calc(100vw - 2rem));
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--hh-line);
+  box-shadow: 0 10px 28px rgba(11, 11, 15, 0.12);
+}
+
+.household-legend-pop-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hh-muted);
+  margin-bottom: 10px;
+}
+
+.household-legend {
+  display: flex;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #4a4741;
+  align-items: center;
+}
+
+.household-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.household-legend span,
+.household-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.household-legend i {
+  width: 14px;
+  height: 10px;
+}
+
+.household-legend .spacer {
+  flex-basis: 100%;
+  height: 0;
+  margin: 0;
+}
+
+.household-cal {
+  background: #fff;
+  border: 1px solid var(--hh-blue);
+  overflow: hidden;
+}
+
+.household-dow,
+.household-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.household-dow {
+  border-bottom: 1px solid var(--hh-line);
+}
+
+.household-dow > div {
+  padding: 9px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.household-week {
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.household-day {
+  min-height: 108px;
+  padding: 8px 6px;
+  border: 0;
+  border-right: 1px solid var(--hh-soft);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.household-day.is-out {
+  opacity: 0.38;
+}
+
+.household-day.is-selected {
+  box-shadow: inset 0 0 0 2px var(--hh-blue);
+  background: #faf9f6;
+}
+
+.household-day-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px 3px;
+  min-width: 0;
+}
+
+.household-day .num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.household-day .num.is-today {
+  background: var(--hh-blue);
+  color: #fff;
+}
+
+.household-day .flag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+  max-width: 100%;
+  line-height: 1.2;
+}
+
+.household-day .chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.household-day .swatch {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.household-day .name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.household-day .amt {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.household-day .more {
+  font-size: 11px;
+  color: var(--hh-muted);
+  padding: 0 6px;
+}
+
+.household-aside .block-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hh-muted);
+  margin-bottom: 10px;
+}
+
+.household-aside .block-title-lg {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.household-aside .block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.summary-card,
+.sel-item,
+.list-card,
+.cash-card,
+.debt-item,
+.debt-detail {
+  background: #fff;
+  border: 1px solid var(--hh-line);
+}
+
+.summary-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.summary-head,
+.summary-foot,
+.summary-net {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.summary-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.summary-head i,
+.sel-item i,
+.upcoming-row i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  font-size: 12px;
+  color: var(--hh-muted);
+}
+
+.summary-grid strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--hh-ink);
+}
+
+.summary-card .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hh-soft);
+  overflow: hidden;
+}
+
+.summary-card .bar > div {
+  height: 100%;
+}
+
+.summary-net {
+  border-top: 1px dashed var(--hh-line);
+  padding-top: 9px;
+  font-size: 12px;
+}
+
+.summary-net strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.sel-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.sel-item .check {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #cfcbc2;
+  background: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sel-item .check.is-on {
+  background: var(--hh-blue);
+  border-color: var(--hh-blue);
+  color: #fff;
+}
+
+.sel-item .meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sel-item .meta span {
+  font-size: 11.5px;
+  color: var(--hh-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upcoming-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--hh-soft);
+  background: transparent;
+  cursor: pointer;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.upcoming-row span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  font-size: 13px;
+  color: #a09b91;
+  padding: 14px 0;
+}
+
+.household-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.list-zone-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid;
+  margin-bottom: 12px;
+}
+
+.list-zone-head .total {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+  gap: 16px;
+}
+
+.list-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.list-card-head .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.list-card-head .ml-auto {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.list-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.list-row > :nth-child(1) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.list-row > :nth-child(2) {
+  min-width: 0;
+}
+
+.list-row > :nth-child(3) {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-row .name-line,
+.debt-item .name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.list-row .name-line strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-row > :nth-child(2) > .muted {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.row-actions button {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid #cfcbc2;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.cash-card {
+  overflow: hidden;
+}
+
+.cash-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.cash-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.cash-inputs label,
+.household-modal label,
+.debt-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #4a4741;
+}
+
+.cash-inputs label > div,
+.amount {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  border: 1px solid #cfcbc2;
+  padding: 0 12px;
+  gap: 6px;
+  background: #fff;
+}
+
+.cash-inputs input,
+.amount input,
+.household-modal input,
+.debt-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  font: inherit;
+  text-align: right;
+  background: transparent;
+}
+
+.cash-stat {
+  padding: 10px 14px;
+  background: var(--hh-wash);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cash-stat.primary {
+  background: var(--hh-blue);
+  color: #fff;
+}
+
+.cash-stat strong {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.cash-chart {
+  height: 140px;
+  margin: 0 22px 18px;
+  display: grid;
+  grid-template-columns: repeat(90, minmax(0, 1fr));
+  gap: 1px;
+  align-items: end;
+  border-bottom: 1px solid var(--hh-line);
+}
+
+.cash-chart > div {
+  border-radius: 1px 1px 0 0;
+  min-height: 2px;
+}
+
+.debt-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.debt-list {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.debt-item {
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+}
+
+.debt-item.is-active {
+  border-color: var(--hh-blue);
+  box-shadow: inset 0 0 0 1px var(--hh-blue);
+}
+
+.debt-detail {
+  flex: 999 1 480px;
+  min-width: 0;
+}
+
+.debt-detail-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.debt-detail-head h3 {
+  margin: 6px 0 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.debt-detail-head strong {
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+
+.debt-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 16px 22px;
+  background: var(--hh-wash);
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.debt-form label {
+  flex: 1 1 140px;
+}
+
+.debt-form input {
+  height: 40px;
+  border: 1px solid #cfcbc2;
+  padding: 0 10px;
+  text-align: left;
+  background: #fff;
+}
+
+.debt-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 1.2fr 36px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 22px;
+  border-bottom: 1px solid var(--hh-soft);
+  font-size: 12.5px;
+}
+
+.debt-row button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #a09b91;
+}
+
+.household-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 11, 15, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 50;
+  overflow: auto;
+}
+
+.household-modal {
+  width: 100%;
+  max-width: 520px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(11, 11, 15, 0.25);
+}
+
+.household-modal-head,
+.household-modal-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--hh-soft);
+}
+
+.household-modal-foot {
+  border-bottom: 0;
+  border-top: 1px solid var(--hh-soft);
+  background: var(--hh-wash);
+}
+
+.household-modal-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.household-modal .field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a4741;
+}
+
+.household-modal .two,
+.household-modal .cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.household-modal .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.household-modal .two button,
+.household-modal .cats button {
+  height: 44px;
+  border: 1.5px solid #cfcbc2;
+  background: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.household-modal .cats button {
+  height: 36px;
+  border-radius: 18px;
+}
+
+.household-modal .two button.is-active,
+.household-modal .cats button.is-active {
+  border-color: var(--hh-blue);
+  background: #e7eafb;
+  font-weight: 700;
+}
+
+.household-modal .two i,
+.household-modal .cats i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.household-modal .cats i {
+  border-radius: 2px;
+}
+
+.household-modal .grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.household-modal .debt-extra {
+  padding: 14px;
+  background: var(--hh-wash);
+}
+
+.household-modal-foot .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.household-modal-foot .actions button {
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid #cfcbc2;
+  background: #fff;
+  cursor: pointer;
+}
+
+.household-modal-foot .linkish {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  color: var(--hh-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.household-error {
+  color: #c2410c;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.household-setup {
+  border: 1px solid var(--hh-line);
+  background: #fff;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.household-setup textarea {
+  width: 100%;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  border: 1px solid var(--hh-line);
+  padding: 12px;
+  background: var(--hh-wash);
+}
+
+@media (max-width: 960px) {
+  .household-aside {
+    border-left: 0;
+    border-top: 1px solid var(--hh-line);
+    padding: 14px 0 0;
+  }
+
+  .household-main {
+    padding-right: 0;
+    gap: 14px;
+  }
+
+  .household-topnav {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .household-topnav nav {
+    gap: 16px;
+  }
+
+  .household-shell {
+    font-size: 12px;
+  }
+
+  .household-topnav button {
+    padding: 6px 0 5px;
+    font-size: 12px;
+  }
+
+  .household-fx {
+    padding-bottom: 6px;
+    font-size: 9px;
+  }
+
+  .household-header .title,
+  .household-month-nav .title,
+  .household-panel .title {
+    font-size: 18px;
+  }
+
+  .household-month-nav {
+    gap: 6px;
+  }
+
+  .household-month-nav > button {
+    height: 26px;
+    min-width: 26px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .household-btn-primary {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .household-seg button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .household-seg.full {
+    height: 32px;
+  }
+
+  .household-legend-trigger {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+
+  .household-legend {
+    gap: 8px 12px;
+    font-size: 11px;
+  }
+
+  .household-dow > div {
+    font-size: 10px;
+    padding: 6px 4px;
+  }
+
+  .household-day {
+    min-height: 72px;
+    padding: 4px 2px;
+    gap: 2px;
+  }
+
+  .household-day .num {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+
+  .household-day .flag {
+    display: none;
+  }
+
+  .household-day .chip {
+    display: block;
+    padding: 1px 3px;
+    border-radius: 999px;
+    border-width: 1px;
+    border-style: solid;
+    font-size: 8px;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .household-day .swatch,
+  .household-day .name {
+    display: none;
+  }
+
+  .household-day .amt {
+    display: block;
+    font-size: 8px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    letter-spacing: -0.03em;
+  }
+
+  .household-day .more {
+    font-size: 8px;
+    padding: 0 2px;
+  }
+
+  .household-aside .block-title {
+    font-size: 11px;
+  }
+
+  .household-aside .block-title-lg {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
+
+  .summary-head span {
+    font-size: 11px;
+  }
+
+  .summary-grid {
+    font-size: 11px;
+  }
+
+  .summary-grid strong {
+    font-size: 12px;
+  }
+
+  .summary-net,
+  .summary-net strong {
+    font-size: 12px;
+  }
+
+  .list-zone-head .total,
+  .list-card-head .ml-auto {
+    font-size: 11px;
+  }
+
+  .list-card-head {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .list-card-head strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .list-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "day name amount"
+      "day actions actions";
+    gap: 4px 8px;
+    padding: 8px 10px;
+    align-items: start;
+    font-size: 11px;
+  }
+
+  .list-row > :nth-child(1) {
+    grid-area: day;
+  }
+
+  .list-row > :nth-child(2) {
+    grid-area: name;
+  }
+
+  .list-row > :nth-child(3) {
+    grid-area: amount;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .list-row > .row-actions {
+    grid-area: actions;
+    justify-content: flex-end;
+  }
+
+  .row-actions button {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  .debt-row,
+  .upcoming-row,
+  .sel-item,
+  .empty {
+    font-size: 11px;
+  }
+
+  .cash-stat {
+    padding: 8px 10px;
+  }
+
+  .cash-stat strong {
+    font-size: 14px;
+  }
+
+  .debt-detail-head h3 {
+    font-size: 14px;
+  }
+
+  .debt-detail-head strong {
+    font-size: 18px;
+  }
+
+  .household-modal-head h2 {
+    font-size: 16px;
+  }
+
+  .household-modal label,
+  .cash-inputs label,
+  .debt-form label {
+    font-size: 10px;
+  }
+}

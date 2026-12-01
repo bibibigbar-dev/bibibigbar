@@ -1,0 +1,1157 @@
+"use client";
+
+import { useMemo, useState, useTransition, type Dispatch, type SetStateAction } from "react";
+import {
+  addDebtPaymentAction,
+  deleteDebtPaymentAction,
+  deleteHouseholdEntryAction,
+  saveHouseholdEntryAction,
+  toggleHouseholdCompletionAction,
+  updateHouseholdAccountAction,
+} from "@/lib/actions/household";
+import { HOUSEHOLD_CATEGORIES, REGION_BG, REGION_DOT, categoryMeta } from "@/lib/household/constants";
+import {
+  daysInMonth,
+  entryColor,
+  filterEntries,
+  formatMoney,
+  isCompleted,
+  monthLabelKo,
+  monthOccurrences,
+  projectedBalances,
+  summarizeMonth,
+  toDateKey,
+  upcomingUnpaid,
+} from "@/lib/household/logic";
+import type {
+  HouseholdEntry,
+  HouseholdEntryInput,
+  HouseholdRegion,
+  HouseholdSnapshot,
+  HouseholdTab,
+} from "@/lib/household/types";
+
+interface HouseholdAppProps {
+  initial: HouseholdSnapshot;
+}
+
+interface FormState {
+  id?: string;
+  name: string;
+  amount: string;
+  region: "US" | "KR";
+  kind: "income" | "expense";
+  category: string;
+  dayOfMonth: string;
+  repeatRule: "monthly" | "once";
+  note: string;
+  debtBalance: string;
+  debtRate: string;
+}
+
+const emptyForm = (): FormState => ({
+  name: "",
+  amount: "",
+  region: "US",
+  kind: "expense",
+  category: "other",
+  dayOfMonth: String(new Date().getDate()),
+  repeatRule: "monthly",
+  note: "",
+  debtBalance: "",
+  debtRate: "",
+});
+
+const TABS: Array<{ id: HouseholdTab; label: string }> = [
+  { id: "calendar", label: "캘린더" },
+  { id: "list", label: "전체 항목" },
+  { id: "cash", label: "현금 흐름" },
+  { id: "debt", label: "상환 기록" },
+];
+
+export function HouseholdApp({ initial }: HouseholdAppProps) {
+  const [snapshot, setSnapshot] = useState(initial);
+  const [tab, setTab] = useState<HouseholdTab>("calendar");
+  const [region, setRegion] = useState<HouseholdRegion>("ALL");
+  const [cursor, setCursor] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), monthIndex: now.getMonth() };
+  });
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  });
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [debtId, setDebtId] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+
+  const todayKey = toDateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const fx = snapshot.settings.fxUsdKrw;
+
+  const monthItems = useMemo(
+    () => monthOccurrences(snapshot.entries, cursor.year, cursor.monthIndex, region),
+    [snapshot.entries, cursor, region]
+  );
+
+  const selectedItems = useMemo(
+    () => monthItems.filter((item) => item.date === selectedDate),
+    [monthItems, selectedDate]
+  );
+
+  const upcoming = useMemo(
+    () => upcomingUnpaid(snapshot.entries, snapshot.completions, region),
+    [snapshot.entries, snapshot.completions, region]
+  );
+
+  const weeks = useMemo(() => buildWeeks(cursor.year, cursor.monthIndex), [cursor]);
+
+  async function reload() {
+    const next = await fetch("/api/admin/household", { cache: "no-store" }).then((r) => r.json());
+    setSnapshot(next);
+  }
+
+  function openCreate(defaults?: Partial<FormState>) {
+    setForm({ ...emptyForm(), ...defaults });
+    setFormOpen(true);
+  }
+
+  function openEdit(entry: HouseholdEntry) {
+    setForm({
+      id: entry.id,
+      name: entry.name,
+      amount: String(entry.amount),
+      region: entry.region,
+      kind: entry.kind,
+      category: entry.category,
+      dayOfMonth: String(entry.dayOfMonth),
+      repeatRule: entry.repeatRule,
+      note: entry.note,
+      debtBalance: entry.debtBalance == null ? "" : String(entry.debtBalance),
+      debtRate: entry.debtRate == null ? "" : String(entry.debtRate),
+    });
+    setFormOpen(true);
+  }
+
+  function submitForm() {
+    setError("");
+    const payload: HouseholdEntryInput = {
+      id: form.id,
+      name: form.name,
+      amount: Number(form.amount.replace(/,/g, "")),
+      region: form.region,
+      kind: form.category === "income" ? "income" : form.kind,
+      category: form.category,
+      dayOfMonth: Math.min(31, Math.max(1, Number(form.dayOfMonth) || 1)),
+      repeatRule: form.repeatRule,
+      note: form.note,
+      debtBalance: form.category === "debt" && form.debtBalance ? Number(form.debtBalance) : null,
+      debtRate: form.category === "debt" && form.debtRate ? Number(form.debtRate) : null,
+    };
+    startTransition(async () => {
+      try {
+        await saveHouseholdEntryAction(payload);
+        await reload();
+        setFormOpen(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Save failed");
+      }
+    });
+  }
+
+  if (!snapshot.ready) {
+    return (
+      <div className="household-shell">
+        <SetupPanel sql={snapshot.setupSql || ""} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="household-shell">
+      <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/variable/pretendardvariable.css"
+      />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
+      />
+
+      <div className="household-topnav">
+        <nav>
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={tab === item.id ? "is-active" : ""}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="household-fx">1 USD = {fx.toLocaleString("en-US")} KRW</div>
+      </div>
+
+      {error ? <p className="household-error">{error}</p> : null}
+
+      {tab === "calendar" ? (
+        <CalendarView
+          cursor={cursor}
+          setCursor={setCursor}
+          region={region}
+          setRegion={setRegion}
+          weeks={weeks}
+          monthItems={monthItems}
+          selectedDate={selectedDate}
+          setSelectedDate={setSelectedDate}
+          selectedItems={selectedItems}
+          upcoming={upcoming}
+          snapshot={snapshot}
+          todayKey={todayKey}
+          pending={pending}
+          onAdd={() => openCreate()}
+          onToggle={(entryId, date, completed) =>
+            startTransition(async () => {
+              await toggleHouseholdCompletionAction(entryId, date, completed);
+              await reload();
+            })
+          }
+        />
+      ) : null}
+
+      {tab === "list" ? (
+        <ListView
+          region={region}
+          setRegion={setRegion}
+          snapshot={snapshot}
+          cursor={cursor}
+          onAdd={() => openCreate()}
+          onEdit={openEdit}
+          onDelete={(id) =>
+            startTransition(async () => {
+              await deleteHouseholdEntryAction(id);
+              await reload();
+            })
+          }
+        />
+      ) : null}
+
+      {tab === "cash" ? (
+        <CashView
+          region={region}
+          setRegion={setRegion}
+          snapshot={snapshot}
+          pending={pending}
+          onSave={(reg, cash, buffer) =>
+            startTransition(async () => {
+              await updateHouseholdAccountAction(reg, cash, buffer);
+              await reload();
+            })
+          }
+        />
+      ) : null}
+
+      {tab === "debt" ? (
+        <DebtView
+          region={region}
+          setRegion={setRegion}
+          snapshot={snapshot}
+          debtId={debtId}
+          setDebtId={setDebtId}
+          pending={pending}
+          onAddPayment={(payload) =>
+            startTransition(async () => {
+              await addDebtPaymentAction(payload);
+              await reload();
+            })
+          }
+          onDeletePayment={(id) =>
+            startTransition(async () => {
+              await deleteDebtPaymentAction(id);
+              await reload();
+            })
+          }
+        />
+      ) : null}
+
+      {formOpen ? (
+        <EntryModal
+          form={form}
+          setForm={setForm}
+          pending={pending}
+          onClose={() => setFormOpen(false)}
+          onSubmit={submitForm}
+          onDelete={
+            form.id
+              ? () =>
+                  startTransition(async () => {
+                    await deleteHouseholdEntryAction(form.id!);
+                    await reload();
+                    setFormOpen(false);
+                  })
+              : undefined
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function SetupPanel({ sql }: { sql: string }) {
+  return (
+    <div className="household-setup">
+      <h2>가계부 DB 테이블이 아직 없습니다</h2>
+      <p>
+        Supabase SQL Editor에서 아래 마이그레이션을 한 번 실행하면 시드 데이터와 함께 캘린더가 활성화됩니다.
+        프로젝트: <code>obpgjzrltdwvhyynafkx</code>
+      </p>
+      <textarea readOnly value={sql} rows={18} />
+      <button
+        type="button"
+        onClick={() => navigator.clipboard.writeText(sql)}
+        className="household-btn-primary"
+      >
+        SQL 복사
+      </button>
+    </div>
+  );
+}
+
+function RegionToggle({
+  region,
+  setRegion,
+}: {
+  region: HouseholdRegion;
+  setRegion: (value: HouseholdRegion) => void;
+}) {
+  const options: Array<{ id: HouseholdRegion; label: string }> = [
+    { id: "ALL", label: "전체" },
+    { id: "US", label: "미국" },
+    { id: "KR", label: "한국" },
+  ];
+  return (
+    <div className="household-seg">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          className={region === option.id ? "is-active" : ""}
+          onClick={() => setRegion(option.id)}
+        >
+          <span className="dot" style={{ background: REGION_DOT[option.id] }} />
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CalendarView(props: {
+  cursor: { year: number; monthIndex: number };
+  setCursor: Dispatch<SetStateAction<{ year: number; monthIndex: number }>>;
+  region: HouseholdRegion;
+  setRegion: (value: HouseholdRegion) => void;
+  weeks: Array<Array<{ day: number; inMonth: boolean; date: string }>>;
+  monthItems: Array<{ entry: HouseholdEntry; date: string }>;
+  selectedDate: string;
+  setSelectedDate: (value: string) => void;
+  selectedItems: Array<{ entry: HouseholdEntry; date: string }>;
+  upcoming: Array<{ entry: HouseholdEntry; date: string }>;
+  snapshot: HouseholdSnapshot;
+  todayKey: string;
+  pending: boolean;
+  onAdd: () => void;
+  onToggle: (entryId: string, date: string, completed: boolean) => void;
+}) {
+  const summaries = (["US", "KR"] as const)
+    .filter((region) => props.region === "ALL" || props.region === region)
+    .map((region) => {
+      const summary = summarizeMonth(
+        props.snapshot.entries,
+        props.cursor.year,
+        props.cursor.monthIndex,
+        region,
+        props.snapshot.completions
+      );
+      return { region, summary };
+    });
+
+  function shift(delta: number) {
+    props.setCursor((current) => {
+      const date = new Date(current.year, current.monthIndex + delta, 1);
+      return { year: date.getFullYear(), monthIndex: date.getMonth() };
+    });
+  }
+
+  return (
+    <div className="household-layout">
+      <main className="household-main">
+        <header className="household-header">
+          <div className="household-month-nav">
+            <button type="button" onClick={() => shift(-1)}>
+              ‹
+            </button>
+            <div>
+              <div className="mono muted">{props.cursor.year}년</div>
+              <div className="title">{monthLabelKo(props.cursor.monthIndex)}</div>
+            </div>
+            <button type="button" onClick={() => shift(1)}>
+              ›
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                props.setCursor({ year: now.getFullYear(), monthIndex: now.getMonth() });
+                props.setSelectedDate(props.todayKey);
+              }}
+            >
+              오늘
+            </button>
+          </div>
+          <div className="household-header-actions">
+            <LegendHelp />
+            <RegionToggle region={props.region} setRegion={props.setRegion} />
+            <button type="button" className="household-btn-primary" onClick={props.onAdd}>
+              + 항목 추가
+            </button>
+          </div>
+        </header>
+
+        <section className="household-cal">
+          <div className="household-dow">
+            {["일", "월", "화", "수", "목", "금", "토"].map((label, index) => (
+              <div key={label} style={{ color: index === 0 ? "#C2410C" : "#6E6A62" }}>
+                {label}
+              </div>
+            ))}
+          </div>
+          {props.weeks.map((week, wi) => (
+            <div key={wi} className="household-week">
+              {week.map((cell) => {
+                const chips = props.monthItems.filter((item) => item.date === cell.date).slice(0, 3);
+                const more = props.monthItems.filter((item) => item.date === cell.date).length - chips.length;
+                const us = chips.some((c) => c.entry.region === "US");
+                const kr = chips.some((c) => c.entry.region === "KR");
+                const selected = props.selectedDate === cell.date;
+                const isToday = props.todayKey === cell.date;
+                return (
+                  <button
+                    type="button"
+                    key={cell.date}
+                    className={`household-day ${selected ? "is-selected" : ""} ${cell.inMonth ? "" : "is-out"}`}
+                    onClick={() => props.setSelectedDate(cell.date)}
+                  >
+                    <div className="household-day-top">
+                      <span className={`num ${isToday ? "is-today" : ""}`}>{cell.day}</span>
+                      {us || kr ? (
+                        <span className="flag" style={{ background: us && kr ? "#E7EAFB" : us ? REGION_BG.US : REGION_BG.KR }}>
+                          {us && kr ? "US·KR" : us ? "US" : "KR"}
+                        </span>
+                      ) : null}
+                    </div>
+                    {chips.map(({ entry }) => {
+                      const color = entryColor(entry);
+                      return (
+                        <div
+                          key={entry.id}
+                          className="chip"
+                          style={{ background: `${color}18`, borderColor: color, color }}
+                        >
+                          <span className="swatch" style={{ background: color }} />
+                          <span className="name">{entry.name}</span>
+                          <span className="amt">{formatMoney(entry.amount, entry.currency, true)}</span>
+                        </div>
+                      );
+                    })}
+                    {more > 0 ? <span className="more">+{more}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </section>
+      </main>
+
+      <aside className="household-aside">
+        <div className="block">
+          <div className="block-title">
+            {monthLabelKo(props.cursor.monthIndex)} 요약
+          </div>
+          {summaries.map(({ region, summary }) => (
+            <div key={region} className="summary-card">
+              <div className="summary-head">
+                <span>
+                  <i style={{ background: REGION_DOT[region] }} />
+                  {region === "US" ? "미국" : "한국"}
+                </span>
+                <span className="mono muted">{region === "US" ? "USD" : "KRW"}</span>
+              </div>
+              <div className="summary-grid">
+                <div>
+                  수입
+                  <strong style={{ color: "#1532B8" }}>
+                    {formatMoney(summary.income, region === "US" ? "USD" : "KRW")}
+                  </strong>
+                </div>
+                <div>
+                  지출 예정
+                  <strong>{formatMoney(summary.expense, region === "US" ? "USD" : "KRW")}</strong>
+                </div>
+              </div>
+              <div className="bar">
+                <div style={{ width: `${summary.paidPct}%`, background: REGION_DOT[region] }} />
+              </div>
+              <div className="summary-foot muted">
+                <span>결제 {summary.paidPct}%</span>
+                <span>남은 지출 {formatMoney(summary.remainExpense, region === "US" ? "USD" : "KRW")}</span>
+              </div>
+              <div className="summary-net">
+                <span>남는 돈</span>
+                <strong style={{ color: summary.net >= 0 ? "#1532B8" : "#C2410C" }}>
+                  {formatMoney(summary.net, region === "US" ? "USD" : "KRW")}
+                </strong>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="block">
+          <div className="block-head">
+            <div className="block-title-lg">{formatSelectedDate(props.selectedDate)}</div>
+            <span className="muted">{selectedLabel(props.selectedItems.length)}</span>
+          </div>
+          {props.selectedItems.length === 0 ? (
+            <div className="empty">예정된 항목이 없습니다.</div>
+          ) : (
+            props.selectedItems.map(({ entry, date }) => {
+              const done = isCompleted(props.snapshot.completions, entry.id, date);
+              return (
+                <div key={`${entry.id}-${date}`} className="sel-item">
+                  <button
+                    type="button"
+                    className={`check ${done ? "is-on" : ""}`}
+                    disabled={props.pending}
+                    onClick={() => props.onToggle(entry.id, date, !done)}
+                  >
+                    {done ? "✓" : ""}
+                  </button>
+                  <div className="meta">
+                    <strong style={{ textDecoration: done ? "line-through" : "none", color: done ? "#A09B91" : "#0B0B0F" }}>
+                      {entry.name}
+                    </strong>
+                    <span>
+                      <i style={{ background: entryColor(entry) }} />
+                      {categoryMeta(entry.category).label} · {entry.region}
+                    </span>
+                  </div>
+                  <span style={{ color: entry.kind === "income" ? "#1532B8" : "#0B0B0F", fontWeight: 700 }}>
+                    {formatMoney(entry.amount, entry.currency)}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="block">
+          <div className="block-title">다가오는 7일 · 미결제</div>
+          {props.upcoming.length === 0 ? (
+            <div className="empty">예정된 항목이 없습니다.</div>
+          ) : (
+            props.upcoming.map(({ entry, date }) => (
+              <button
+                type="button"
+                key={`${entry.id}-${date}`}
+                className="upcoming-row"
+                onClick={() => props.setSelectedDate(date)}
+              >
+                <span className="mono muted">{date.slice(5)}</span>
+                <span>
+                  <i style={{ background: entryColor(entry) }} />
+                  {entry.name}
+                </span>
+                <strong>{formatMoney(entry.amount, entry.currency)}</strong>
+              </button>
+            ))
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function ListView(props: {
+  region: HouseholdRegion;
+  setRegion: (value: HouseholdRegion) => void;
+  snapshot: HouseholdSnapshot;
+  cursor: { year: number; monthIndex: number };
+  onAdd: () => void;
+  onEdit: (entry: HouseholdEntry) => void;
+  onDelete: (id: string) => void;
+}) {
+  const entries = filterEntries(props.snapshot.entries, props.region);
+  const zones = (["US", "KR"] as const)
+    .filter((region) => props.region === "ALL" || props.region === region)
+    .map((region) => {
+      const regionEntries = entries.filter((entry) => entry.region === region);
+      const groups = HOUSEHOLD_CATEGORIES.map((cat) => {
+        const rows = regionEntries.filter((entry) => entry.category === cat.id);
+        const total = rows.reduce((sum, row) => sum + (row.kind === "income" ? row.amount : -row.amount), 0);
+        return { ...cat, rows, total };
+      }).filter((group) => group.rows.length > 0 || group.id === "income" || group.id === "housing");
+      const total = regionEntries.reduce((sum, row) => sum + (row.kind === "income" ? row.amount : -row.amount), 0);
+      return { region, groups, total, count: regionEntries.length };
+    });
+
+  return (
+    <div className="household-panel">
+      <header className="household-header">
+        <div>
+          <div className="title">전체 항목</div>
+          <p className="muted">등록한 수입과 지출을 분류별로 확인하고 수정합니다. 금액은 월 기준입니다.</p>
+        </div>
+        <div className="household-header-actions">
+          <RegionToggle region={props.region} setRegion={props.setRegion} />
+          <button type="button" className="household-btn-primary" onClick={props.onAdd}>
+            + 항목 추가
+          </button>
+        </div>
+      </header>
+
+      {zones.map((zone) => (
+        <div key={zone.region} className="list-zone">
+          <div className="list-zone-head" style={{ borderColor: REGION_DOT[zone.region] }}>
+            <strong>{zone.region === "US" ? "미국" : "한국"}</strong>
+            <span className="muted">{zone.count}개</span>
+            <span className="total" style={{ color: REGION_DOT[zone.region] }}>
+              {formatMoney(zone.total, zone.region === "US" ? "USD" : "KRW")}
+            </span>
+          </div>
+          <div className="list-grid">
+            {zone.groups.map((group) => (
+              <section key={group.id} className="list-card">
+                <div className="list-card-head">
+                  <span className="swatch" style={{ background: group.color }} />
+                  <strong>{group.label}</strong>
+                  <span className="muted">{group.rows.length}</span>
+                  <span className="ml-auto">{formatMoney(Math.abs(group.total), zone.region === "US" ? "USD" : "KRW")}</span>
+                </div>
+                {group.rows.length === 0 ? <div className="empty">등록된 항목이 없습니다.</div> : null}
+                {group.rows.map((row) => (
+                  <div key={row.id} className="list-row">
+                    <div>
+                      <strong>{row.dayOfMonth}일</strong>
+                      <span className="muted">{row.repeatRule === "monthly" ? "매월" : "한번"}</span>
+                    </div>
+                    <div>
+                      <div className="name-line">
+                        <span className="badge" style={{ background: REGION_BG[row.region] }}>
+                          {row.region}
+                        </span>
+                        <strong>{row.name}</strong>
+                      </div>
+                      <span className="muted">{row.note || categoryMeta(row.category).label}</span>
+                    </div>
+                    <strong style={{ color: row.kind === "income" ? "#1532B8" : "#0B0B0F" }}>
+                      {formatMoney(row.amount, row.currency)}
+                    </strong>
+                    <div className="row-actions">
+                      <button type="button" onClick={() => props.onEdit(row)}>
+                        수정
+                      </button>
+                      <button type="button" onClick={() => props.onDelete(row.id)}>
+                        삭제
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CashView(props: {
+  region: HouseholdRegion;
+  setRegion: (value: HouseholdRegion) => void;
+  snapshot: HouseholdSnapshot;
+  pending: boolean;
+  onSave: (region: "US" | "KR", cash: number, buffer: number) => void;
+}) {
+  const regions = (["US", "KR"] as const).filter((item) => props.region === "ALL" || props.region === item);
+  return (
+    <div className="household-panel">
+      <header className="household-header">
+        <div>
+          <div className="title">현금 흐름</div>
+          <p className="muted">
+            통장 잔고에 급여와 예정된 지출을 반영해 앞으로 90일 잔고를 계산합니다. 잔고가 안전 자금 아래로 내려가지 않는
+            선에서 추가로 갚을 수 있는 돈을 보여줍니다.
+          </p>
+        </div>
+        <RegionToggle region={props.region} setRegion={props.setRegion} />
+      </header>
+      {regions.map((region) => {
+        const account = props.snapshot.accounts.find((item) => item.region === region) || {
+          id: region,
+          region,
+          cashBalance: 0,
+          safetyBuffer: 0,
+          updatedAt: "",
+        };
+        const projection = projectedBalances({
+          entries: props.snapshot.entries,
+          region,
+          startBalance: account.cashBalance,
+          safetyBuffer: account.safetyBuffer,
+        });
+        return (
+          <CashPanel
+            key={region}
+            region={region}
+            cash={account.cashBalance}
+            buffer={account.safetyBuffer}
+            projection={projection}
+            pending={props.pending}
+            onSave={props.onSave}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function CashPanel(props: {
+  region: "US" | "KR";
+  cash: number;
+  buffer: number;
+  projection: ReturnType<typeof projectedBalances>;
+  pending: boolean;
+  onSave: (region: "US" | "KR", cash: number, buffer: number) => void;
+}) {
+  const [cash, setCash] = useState(String(props.cash));
+  const [buffer, setBuffer] = useState(String(props.buffer));
+  const currency = props.region === "US" ? "USD" : "KRW";
+  const max = props.projection.maxBal || 1;
+
+  return (
+    <section className="cash-card">
+      <div className="cash-head">
+        <span className="dot" style={{ background: REGION_DOT[props.region] }} />
+        <strong>{props.region === "US" ? "미국" : "한국"}</strong>
+        <span className="mono muted">{currency}</span>
+      </div>
+      <div className="cash-inputs">
+        <label>
+          현재 통장 잔고
+          <div>
+            <span>{currency === "USD" ? "$" : "₩"}</span>
+            <input value={cash} onChange={(e) => setCash(e.target.value)} inputMode="numeric" />
+          </div>
+        </label>
+        <label>
+          항상 남겨둘 안전 자금
+          <div>
+            <span>{currency === "USD" ? "$" : "₩"}</span>
+            <input value={buffer} onChange={(e) => setBuffer(e.target.value)} inputMode="numeric" />
+          </div>
+        </label>
+        <div className="cash-stat primary">
+          <span>지금 추가로 갚을 수 있는 돈</span>
+          <strong>{formatMoney(props.projection.availNow, currency)}</strong>
+        </div>
+        <div className="cash-stat">
+          <span>90일 중 최저 잔고</span>
+          <strong>{formatMoney(props.projection.minBal, currency)}</strong>
+        </div>
+        <button
+          type="button"
+          className="household-btn-primary"
+          disabled={props.pending}
+          onClick={() => props.onSave(props.region, Number(cash) || 0, Number(buffer) || 0)}
+        >
+          잔고 저장
+        </button>
+      </div>
+      <div className="cash-chart">
+        {props.projection.bars.map((bar) => (
+          <div
+            key={bar.date}
+            title={`${bar.date}: ${formatMoney(bar.balance, currency)}`}
+            style={{
+              height: `${Math.max(4, (Math.max(0, bar.balance) / max) * 100)}%`,
+              background: bar.below ? "#FFD43B" : bar.isPay ? "#1D3FE0" : "#97A6F0",
+            }}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DebtView(props: {
+  region: HouseholdRegion;
+  setRegion: (value: HouseholdRegion) => void;
+  snapshot: HouseholdSnapshot;
+  debtId: string | null;
+  setDebtId: (value: string | null) => void;
+  pending: boolean;
+  onAddPayment: (input: { entryId: string; paidOn: string; amount: number; interest?: number; note?: string }) => void;
+  onDeletePayment: (id: string) => void;
+}) {
+  const debts = filterEntries(props.snapshot.entries, props.region).filter(
+    (entry) => entry.category === "debt" || entry.debtBalance != null
+  );
+  const active = debts.find((item) => item.id === props.debtId) || debts[0] || null;
+  const payments = active
+    ? props.snapshot.debtPayments.filter((item) => item.entryId === active.id)
+    : [];
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [paidOn, setPaidOn] = useState(toDateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+
+  return (
+    <div className="household-panel">
+      <header className="household-header">
+        <div>
+          <div className="title">상환 기록</div>
+          <p className="muted">대출과 신용카드 잔액이 줄어드는 과정을 기록합니다.</p>
+        </div>
+        <RegionToggle region={props.region} setRegion={props.setRegion} />
+      </header>
+      <div className="debt-layout">
+        <div className="debt-list">
+          {debts.length === 0 ? <div className="empty">대출/카드 항목이 없습니다. 전체 항목에서 추가하세요.</div> : null}
+          {debts.map((debt) => (
+            <button
+              type="button"
+              key={debt.id}
+              className={`debt-item ${active?.id === debt.id ? "is-active" : ""}`}
+              onClick={() => props.setDebtId(debt.id)}
+            >
+              <div className="name-line">
+                <span className="badge" style={{ background: REGION_BG[debt.region] }}>
+                  {debt.region}
+                </span>
+                <strong>{debt.name}</strong>
+                <span>{formatMoney(debt.debtBalance || debt.amount, debt.currency)}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+        {active ? (
+          <section className="debt-detail">
+            <div className="debt-detail-head">
+              <div>
+                <div className="muted">
+                  {active.region} · 대출/카드 {active.debtRate != null ? `· 연 ${active.debtRate}%` : ""}
+                </div>
+                <h3>{active.name}</h3>
+              </div>
+              <div>
+                <div className="muted">남은 원금</div>
+                <strong>{formatMoney(active.debtBalance || 0, active.currency)}</strong>
+              </div>
+            </div>
+            <div className="debt-form">
+              <label>
+                날짜
+                <input type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+              </label>
+              <label>
+                금액
+                <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" />
+              </label>
+              <label>
+                메모
+                <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="예: 보너스로 추가 상환" />
+              </label>
+              <button
+                type="button"
+                className="household-btn-primary"
+                disabled={props.pending}
+                onClick={() => {
+                  props.onAddPayment({
+                    entryId: active.id,
+                    paidOn,
+                    amount: Number(amount) || 0,
+                    note,
+                  });
+                  setAmount("");
+                  setNote("");
+                }}
+              >
+                기록 추가
+              </button>
+            </div>
+            <div className="debt-rows">
+              {payments.map((payment) => (
+                <div key={payment.id} className="debt-row">
+                  <span className="mono">{payment.paidOn}</span>
+                  <strong>{formatMoney(payment.amount, active.currency)}</strong>
+                  <span className="muted">{payment.note || "—"}</span>
+                  <button type="button" onClick={() => props.onDeletePayment(payment.id)}>
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function EntryModal(props: {
+  form: FormState;
+  setForm: Dispatch<SetStateAction<FormState>>;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+  onDelete?: () => void;
+}) {
+  const currency = props.form.region === "KR" ? "KRW" : "USD";
+
+  return (
+    <div className="household-modal-backdrop" onClick={props.onClose}>
+      <div className="household-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="household-modal-head">
+          <div>
+            <strong>{props.form.id ? "항목 수정" : "항목 추가"}</strong>
+            <p className="muted">수입이나 지출을 등록하면 달력에 표시됩니다.</p>
+          </div>
+          <button type="button" onClick={props.onClose}>
+            ✕
+          </button>
+        </div>
+        <div className="household-modal-body">
+          <div className="field">
+            <span>나라</span>
+            <div className="two">
+              {(["US", "KR"] as const).map((region) => (
+                <button
+                  key={region}
+                  type="button"
+                  className={props.form.region === region ? "is-active" : ""}
+                  onClick={() => props.setForm((current) => ({ ...current, region }))}
+                >
+                  <i style={{ background: REGION_DOT[region] }} />
+                  {region === "US" ? "미국" : "한국"}
+                  <span className="mono muted">{region === "US" ? "USD" : "KRW"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <span>분류</span>
+            <div className="cats">
+              {HOUSEHOLD_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={props.form.category === cat.id ? "is-active" : ""}
+                  onClick={() =>
+                    props.setForm((current) => ({
+                      ...current,
+                      category: cat.id,
+                      kind: cat.kind,
+                    }))
+                  }
+                >
+                  <i style={{ background: cat.color }} />
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid-2">
+            <label>
+              이름
+              <input
+                value={props.form.name}
+                onChange={(e) => props.setForm((current) => ({ ...current, name: e.target.value }))}
+                placeholder="예: 렌트"
+              />
+            </label>
+            <label>
+              금액
+              <div className="amount">
+                <span>{currency === "USD" ? "$" : "₩"}</span>
+                <input
+                  value={props.form.amount}
+                  onChange={(e) => props.setForm((current) => ({ ...current, amount: e.target.value }))}
+                  inputMode="numeric"
+                />
+              </div>
+            </label>
+          </div>
+          <div className="grid-2">
+            <label>
+              날짜
+              <div className="amount">
+                <span>매월</span>
+                <input
+                  value={props.form.dayOfMonth}
+                  onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
+                  inputMode="numeric"
+                />
+                <span>일</span>
+              </div>
+            </label>
+            <div className="field">
+              <span>반복</span>
+              <div className="household-seg full">
+                {(["monthly", "once"] as const).map((rule) => (
+                  <button
+                    key={rule}
+                    type="button"
+                    className={props.form.repeatRule === rule ? "is-active" : ""}
+                    onClick={() => props.setForm((current) => ({ ...current, repeatRule: rule }))}
+                  >
+                    {rule === "monthly" ? "매월" : "한번"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {props.form.category === "debt" ? (
+            <div className="grid-2 debt-extra">
+              <label>
+                남은 원금
+                <div className="amount">
+                  <span>{currency === "USD" ? "$" : "₩"}</span>
+                  <input
+                    value={props.form.debtBalance}
+                    onChange={(e) => props.setForm((current) => ({ ...current, debtBalance: e.target.value }))}
+                  />
+                </div>
+              </label>
+              <label>
+                연 금리
+                <div className="amount">
+                  <input
+                    value={props.form.debtRate}
+                    onChange={(e) => props.setForm((current) => ({ ...current, debtRate: e.target.value }))}
+                  />
+                  <span>%</span>
+                </div>
+              </label>
+            </div>
+          ) : null}
+          <label>
+            메모
+            <input
+              value={props.form.note}
+              onChange={(e) => props.setForm((current) => ({ ...current, note: e.target.value }))}
+              placeholder="선택 사항"
+            />
+          </label>
+        </div>
+        <div className="household-modal-foot">
+          <div>
+            {props.onDelete ? (
+              <button type="button" className="linkish" onClick={props.onDelete}>
+                이 항목 삭제
+              </button>
+            ) : (
+              <span className="muted">
+                {props.form.name || "새 항목"} · 매월 {props.form.dayOfMonth || "—"}일
+              </span>
+            )}
+          </div>
+          <div className="actions">
+            <button type="button" onClick={props.onClose}>
+              취소
+            </button>
+            <button type="button" className="household-btn-primary" disabled={props.pending} onClick={props.onSubmit}>
+              저장
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LegendHelp() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className={`household-legend-help ${open ? "is-open" : ""}`}>
+      <button
+        type="button"
+        className="household-legend-trigger"
+        aria-label="범례 보기"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        ?
+      </button>
+      {open ? (
+        <>
+          <button type="button" className="household-legend-backdrop" aria-label="닫기" onClick={() => setOpen(false)} />
+          <div className="household-legend-pop" role="dialog" aria-label="범례">
+            <div className="household-legend-pop-title">색상 안내</div>
+            <div className="household-legend">
+              {HOUSEHOLD_CATEGORIES.map((item) => (
+                <div key={item.id}>
+                  <span style={{ background: item.color }} />
+                  {item.label}
+                </div>
+              ))}
+              <div className="spacer" />
+              <div>
+                <i style={{ background: REGION_BG.US }} />
+                미국
+              </div>
+              <div>
+                <i style={{ background: REGION_BG.KR }} />
+                한국
+              </div>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function selectedLabel(count: number) {
+  return count ? `${count}건` : "0건";
+}
+
+function formatSelectedDate(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  if (!year || !month || !day) return dateKey;
+  return `${month}월 ${day}일`;
+}
+
+function buildWeeks(year: number, monthIndex: number) {
+  const first = new Date(year, monthIndex, 1);
+  const start = new Date(first);
+  start.setDate(1 - first.getDay());
+  const weeks: Array<Array<{ day: number; inMonth: boolean; date: string }>> = [];
+  for (let w = 0; w < 6; w += 1) {
+    const days = [];
+    for (let d = 0; d < 7; d += 1) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + w * 7 + d);
+      days.push({
+        day: date.getDate(),
+        inMonth: date.getMonth() === monthIndex,
+        date: toDateKey(date.getFullYear(), date.getMonth(), date.getDate()),
+      });
+    }
+    weeks.push(days);
+  }
+  if (weeks[5]?.every((day) => !day.inMonth)) weeks.pop();
+  return weeks;
+}
