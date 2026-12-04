@@ -146,7 +146,7 @@
   padding: 0 16px;
   border: 0;
   background: var(--hh-blue);
-  color: #fff;
+  color: #fff !important;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -740,6 +740,7 @@
   border: 0;
   outline: none;
   font: inherit;
+  font-size: 16px;
   text-align: right;
   background: transparent;
 }
@@ -1081,6 +1082,7 @@
     height: 28px;
     padding: 0 10px;
     font-size: 11px;
+    color: #fff !important;
   }
 
   .household-seg button {
