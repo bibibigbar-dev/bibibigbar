@@ -1011,7 +1011,7 @@ function EntryModal(props: {
               </div>
             </label>
           </div>
-          <div className="grid-2">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
             <label>
               {props.t.form.date}
               <div className="amount">
@@ -1024,21 +1024,29 @@ function EntryModal(props: {
                 <span>{props.t.dayLabel}</span>
               </div>
             </label>
-            <div className="field">
-              <span>{props.t.form.repeat}</span>
-              <div className="household-seg full">
+            <label>
+              {props.t.form.repeat}
+              <div style={{ display: "flex", height: "42px", border: "1px solid #cfcbc2", background: "#fff" }}>
                 {(["monthly", "once"] as const).map((rule) => (
                   <button
                     key={rule}
                     type="button"
-                    className={props.form.repeatRule === rule ? "is-active" : ""}
+                    style={{
+                      flex: 1,
+                      border: 0,
+                      background: props.form.repeatRule === rule ? "var(--hh-blue)" : "transparent",
+                      color: props.form.repeatRule === rule ? "#fff" : "var(--hh-ink)",
+                      fontWeight: props.form.repeatRule === rule ? 700 : 400,
+                      cursor: "pointer",
+                      fontSize: "14px",
+                    }}
                     onClick={() => props.setForm((current) => ({ ...current, repeatRule: rule }))}
                   >
                     {rule === "monthly" ? props.t.form.monthly : props.t.form.once}
                   </button>
                 ))}
               </div>
-            </div>
+            </label>
           </div>
           {props.form.category === "loan" ? (
             <div className="grid-2 debt-extra">
