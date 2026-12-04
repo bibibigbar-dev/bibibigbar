@@ -23,6 +23,8 @@ import {
   toDateKey,
   upcomingUnpaid,
 } from "@/lib/household/logic";
+import type { Locale } from "@/lib/locale";
+import { getSiteCopy } from "@/lib/site-copy";
 import type {
   HouseholdEntry,
   HouseholdEntryInput,
@@ -33,6 +35,7 @@ import type {
 
 interface HouseholdAppProps {
   initial: HouseholdSnapshot;
+  locale: Locale;
 }
 
 interface FormState {
@@ -62,14 +65,14 @@ const emptyForm = (): FormState => ({
   debtRate: "",
 });
 
-const TABS: Array<{ id: HouseholdTab; label: string }> = [
-  { id: "calendar", label: "캘린더" },
-  { id: "list", label: "전체 항목" },
-  { id: "cash", label: "현금 흐름" },
-  { id: "debt", label: "상환 기록" },
-];
-
-export function HouseholdApp({ initial }: HouseholdAppProps) {
+export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
+  const t = getSiteCopy(locale).household;
+  const TABS: Array<{ id: HouseholdTab; label: string }> = [
+    { id: "calendar", label: t.tabs.calendar },
+    { id: "list", label: t.tabs.list },
+    { id: "cash", label: t.tabs.cash },
+    { id: "debt", label: t.tabs.debt },
+  ];
   const [snapshot, setSnapshot] = useState(initial);
   const [tab, setTab] = useState<HouseholdTab>("calendar");
   const [region, setRegion] = useState<HouseholdRegion>("ALL");
@@ -212,6 +215,7 @@ export function HouseholdApp({ initial }: HouseholdAppProps) {
           snapshot={snapshot}
           todayKey={todayKey}
           pending={pending}
+          t={t}
           onAdd={() => openCreate()}
           onToggle={(entryId, date, completed) =>
             startTransition(async () => {
@@ -228,6 +232,7 @@ export function HouseholdApp({ initial }: HouseholdAppProps) {
           setRegion={setRegion}
           snapshot={snapshot}
           cursor={cursor}
+          t={t}
           onAdd={() => openCreate()}
           onEdit={openEdit}
           onDelete={(id) =>
@@ -245,6 +250,7 @@ export function HouseholdApp({ initial }: HouseholdAppProps) {
           setRegion={setRegion}
           snapshot={snapshot}
           pending={pending}
+          t={t}
           onSave={(reg, cash, buffer) =>
             startTransition(async () => {
               await updateHouseholdAccountAction(reg, cash, buffer);
@@ -262,6 +268,7 @@ export function HouseholdApp({ initial }: HouseholdAppProps) {
           debtId={debtId}
           setDebtId={setDebtId}
           pending={pending}
+          t={t}
           onAddPayment={(payload) =>
             startTransition(async () => {
               await addDebtPaymentAction(payload);
@@ -282,6 +289,7 @@ export function HouseholdApp({ initial }: HouseholdAppProps) {
           form={form}
           setForm={setForm}
           pending={pending}
+          t={t}
           onClose={() => setFormOpen(false)}
           onSubmit={submitForm}
           onDelete={
@@ -323,14 +331,16 @@ function SetupPanel({ sql }: { sql: string }) {
 function RegionToggle({
   region,
   setRegion,
+  t,
 }: {
   region: HouseholdRegion;
   setRegion: (value: HouseholdRegion) => void;
+  t: ReturnType<typeof getSiteCopy>["household"];
 }) {
   const options: Array<{ id: HouseholdRegion; label: string }> = [
-    { id: "ALL", label: "전체" },
-    { id: "US", label: "미국" },
-    { id: "KR", label: "한국" },
+    { id: "ALL", label: t.regions.all },
+    { id: "US", label: t.regions.us },
+    { id: "KR", label: t.regions.kr },
   ];
   return (
     <div className="household-seg">
@@ -363,6 +373,7 @@ function CalendarView(props: {
   snapshot: HouseholdSnapshot;
   todayKey: string;
   pending: boolean;
+  t: ReturnType<typeof getSiteCopy>["household"];
   onAdd: () => void;
   onToggle: (entryId: string, date: string, completed: boolean) => void;
 }) {
@@ -409,14 +420,14 @@ function CalendarView(props: {
                 props.setSelectedDate(props.todayKey);
               }}
             >
-              오늘
+              {props.t.actions.today}
             </button>
           </div>
           <div className="household-header-actions">
             <LegendHelp />
-            <RegionToggle region={props.region} setRegion={props.setRegion} />
+            <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
             <button type="button" className="household-btn-primary" onClick={props.onAdd}>
-              + 항목 추가
+              {props.t.actions.add}
             </button>
           </div>
         </header>
@@ -589,6 +600,7 @@ function ListView(props: {
   setRegion: (value: HouseholdRegion) => void;
   snapshot: HouseholdSnapshot;
   cursor: { year: number; monthIndex: number };
+  t: ReturnType<typeof getSiteCopy>["household"];
   onAdd: () => void;
   onEdit: (entry: HouseholdEntry) => void;
   onDelete: (id: string) => void;
@@ -611,9 +623,9 @@ function ListView(props: {
     <div className="household-panel">
       <header className="household-header" style={{ justifyContent: "flex-end" }}>
         <div className="household-header-actions">
-          <RegionToggle region={props.region} setRegion={props.setRegion} />
+          <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
           <button type="button" className="household-btn-primary" onClick={props.onAdd}>
-            + 항목 추가
+            {props.t.actions.add}
           </button>
         </div>
       </header>
@@ -679,6 +691,7 @@ function CashView(props: {
   setRegion: (value: HouseholdRegion) => void;
   snapshot: HouseholdSnapshot;
   pending: boolean;
+  t: ReturnType<typeof getSiteCopy>["household"];
   onSave: (region: "US" | "KR", cash: number, buffer: number) => void;
 }) {
   const regions = (["US", "KR"] as const).filter((item) => props.region === "ALL" || props.region === item);
@@ -792,6 +805,7 @@ function DebtView(props: {
   debtId: string | null;
   setDebtId: (value: string | null) => void;
   pending: boolean;
+  t: ReturnType<typeof getSiteCopy>["household"];
   onAddPayment: (input: { entryId: string; paidOn: string; amount: number; interest?: number; note?: string }) => void;
   onDeletePayment: (id: string) => void;
 }) {
@@ -809,7 +823,7 @@ function DebtView(props: {
   return (
     <div className="household-panel">
       <header className="household-header" style={{ justifyContent: "flex-end" }}>
-        <RegionToggle region={props.region} setRegion={props.setRegion} />
+        <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
       </header>
       <div className="debt-layout">
         <div className="debt-list">
@@ -899,6 +913,7 @@ function EntryModal(props: {
   form: FormState;
   setForm: Dispatch<SetStateAction<FormState>>;
   pending: boolean;
+  t: ReturnType<typeof getSiteCopy>["household"];
   onClose: () => void;
   onSubmit: () => void;
   onDelete?: () => void;
@@ -910,8 +925,8 @@ function EntryModal(props: {
       <div className="household-modal" onClick={(e) => e.stopPropagation()}>
         <div className="household-modal-head">
           <div>
-            <strong>{props.form.id ? "항목 수정" : "항목 추가"}</strong>
-            <p className="muted">수입이나 지출을 등록하면 달력에 표시됩니다.</p>
+            <strong>{props.form.id ? props.t.form.editTitle : props.t.form.addTitle}</strong>
+            <p className="muted">{props.t.form.description}</p>
           </div>
           <button type="button" onClick={props.onClose}>
             ✕
@@ -919,7 +934,7 @@ function EntryModal(props: {
         </div>
         <div className="household-modal-body">
           <div className="field">
-            <span>나라</span>
+            <span>{props.t.form.country}</span>
             <div className="two">
               {(["US", "KR"] as const).map((region) => (
                 <button
@@ -936,7 +951,7 @@ function EntryModal(props: {
             </div>
           </div>
           <div className="field">
-            <span>분류</span>
+            <span>{props.t.form.category}</span>
             <div className="cats">
               {HOUSEHOLD_CATEGORIES.map((cat) => (
                 <button
@@ -959,7 +974,7 @@ function EntryModal(props: {
           </div>
           <div className="grid-2">
             <label>
-              이름
+              {props.t.form.name}
               <input
                 value={props.form.name}
                 onChange={(e) => props.setForm((current) => ({ ...current, name: e.target.value }))}
@@ -967,7 +982,7 @@ function EntryModal(props: {
               />
             </label>
             <label>
-              금액
+              {props.t.form.amount}
               <div className="amount">
                 <span>{currency === "USD" ? "$" : "₩"}</span>
                 <input
@@ -980,7 +995,7 @@ function EntryModal(props: {
           </div>
           <div className="grid-2">
             <label>
-              날짜
+              {props.t.form.date}
               <div className="amount">
                 <span>매월</span>
                 <input
@@ -992,7 +1007,7 @@ function EntryModal(props: {
               </div>
             </label>
             <div className="field">
-              <span>반복</span>
+              <span>{props.t.form.repeat}</span>
               <div className="household-seg full">
                 {(["monthly", "once"] as const).map((rule) => (
                   <button
@@ -1001,7 +1016,7 @@ function EntryModal(props: {
                     className={props.form.repeatRule === rule ? "is-active" : ""}
                     onClick={() => props.setForm((current) => ({ ...current, repeatRule: rule }))}
                   >
-                    {rule === "monthly" ? "매월" : "한번"}
+                    {rule === "monthly" ? props.t.form.monthly : props.t.form.once}
                   </button>
                 ))}
               </div>
@@ -1032,11 +1047,11 @@ function EntryModal(props: {
             </div>
           ) : null}
           <label>
-            메모
+            {props.t.form.note}
             <input
               value={props.form.note}
               onChange={(e) => props.setForm((current) => ({ ...current, note: e.target.value }))}
-              placeholder="선택 사항"
+              placeholder={props.t.form.noteOptional}
             />
           </label>
         </div>
@@ -1044,7 +1059,7 @@ function EntryModal(props: {
           <div>
             {props.onDelete ? (
               <button type="button" className="linkish" onClick={props.onDelete}>
-                이 항목 삭제
+                {props.t.actions.delete}
               </button>
             ) : (
               <span className="muted">
@@ -1054,10 +1069,10 @@ function EntryModal(props: {
           </div>
           <div className="actions">
             <button type="button" onClick={props.onClose}>
-              취소
+              {props.t.actions.cancel}
             </button>
             <button type="button" className="household-btn-primary" disabled={props.pending} onClick={props.onSubmit}>
-              저장
+              {props.t.actions.save}
             </button>
           </div>
         </div>
