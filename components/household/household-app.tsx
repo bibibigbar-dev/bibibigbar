@@ -152,9 +152,9 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       dayOfMonth: Math.min(31, Math.max(1, Number(form.dayOfMonth) || 1)),
       repeatRule: form.repeatRule,
       note: form.note,
-      debtBalance: form.category === "loan" && form.debtBalance ? Number(form.debtBalance) : null,
-      debtRate: form.category === "loan" && form.debtRate ? Number(form.debtRate) : null,
-      creditLimit: form.category === "card" && form.creditLimit ? Number(form.creditLimit) : null,
+      debtBalance: (form.category === "loan" || form.category === "debt") && form.debtBalance ? Number(form.debtBalance) : null,
+      debtRate: (form.category === "loan" || form.category === "debt") && form.debtRate ? Number(form.debtRate) : null,
+      creditLimit: (form.category === "card" || form.category === "debt") && form.creditLimit ? Number(form.creditLimit) : null,
     };
     startTransition(async () => {
       try {
@@ -842,7 +842,7 @@ function DebtView(props: {
   onDeletePayment: (id: string) => void;
 }) {
   const debts = filterEntries(props.snapshot.entries, props.region).filter(
-    (entry) => entry.category === "loan" || entry.category === "card" || entry.debtBalance != null || entry.creditLimit != null
+    (entry) => entry.category === "loan" || entry.category === "card" || entry.category === "debt" || entry.debtBalance != null || entry.creditLimit != null
   );
   const active = debts.find((item) => item.id === props.debtId) || debts[0] || null;
   const payments = active
@@ -1077,7 +1077,7 @@ function EntryModal(props: {
               </div>
             </label>
           </div>
-          {props.form.category === "loan" ? (
+          {(props.form.category === "loan" || props.form.category === "debt") ? (
             <div className="grid-2 debt-extra">
               <label>
                 {props.t.form.debtBalance}
@@ -1101,7 +1101,7 @@ function EntryModal(props: {
               </label>
             </div>
           ) : null}
-          {props.form.category === "card" ? (
+          {(props.form.category === "card" || (props.form.category === "debt" && !props.form.debtBalance)) ? (
             <div className="debt-extra">
               <label>
                 {props.t.form.creditLimit}
