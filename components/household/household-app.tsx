@@ -394,22 +394,11 @@ function CalendarView(props: {
       return { region, summary };
     });
 
-  const [monthInputRef] = React.useState<React.RefObject<HTMLInputElement>>(() => React.createRef());
-  
   function shift(delta: number) {
     props.setCursor((current) => {
       const date = new Date(current.year, current.monthIndex + delta, 1);
       return { year: date.getFullYear(), monthIndex: date.getMonth() };
     });
-  }
-
-  const monthValue = `${props.cursor.year}-${String(props.cursor.monthIndex + 1).padStart(2, "0")}`;
-
-  function handleMonthChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const [year, month] = e.target.value.split("-").map(Number);
-    if (year && month) {
-      props.setCursor({ year, monthIndex: month - 1 });
-    }
   }
 
   return (
@@ -420,25 +409,9 @@ function CalendarView(props: {
             <button type="button" onClick={() => shift(-1)}>
               ‹
             </button>
-            <div
-              style={{ display: "flex", alignItems: "baseline", gap: "8px", cursor: "pointer" }}
-              onClick={() => monthInputRef.current?.showPicker?.() || monthInputRef.current?.focus()}
-            >
+            <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
               <span className="title">{props.cursor.year}년</span>
               <span className="title">{monthLabelKo(props.cursor.monthIndex)}</span>
-              <input
-                ref={monthInputRef}
-                type="month"
-                value={monthValue}
-                onChange={handleMonthChange}
-                style={{
-                  position: "absolute",
-                  opacity: 0,
-                  pointerEvents: "none",
-                  width: 0,
-                  height: 0,
-                }}
-              />
             </div>
             <button type="button" onClick={() => shift(1)}>
               ›
