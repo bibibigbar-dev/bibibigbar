@@ -57,6 +57,17 @@ export function middleware(request: NextRequest) {
   requestHeaders.set("x-bibibig-path", pathname);
   applyLocaleHeaders(request, requestHeaders);
 
+  // Check authentication for admin paths
+  if (pathname.startsWith("/admin")) {
+    const sessionCookie = request.cookies.get("dallas_session");
+    if (!sessionCookie) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = `?next=${encodeURIComponent(pathname + search)}`;
+      return NextResponse.redirect(url);
+    }
+  }
+
   if (isShopHost(hostname)) {
     requestHeaders.set("x-bibibig-site", "shop");
     requestHeaders.set("x-bibibig-shop-mount", "subdomain");
