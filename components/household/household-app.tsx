@@ -400,14 +400,14 @@ function CalendarView(props: {
   return (
     <div className="household-layout">
       <main className="household-main">
-        <header className="household-header">
-          <div className="household-month-nav" style={{ justifyContent: "center" }}>
+        <header className="household-header" style={{ flexWrap: "wrap", alignItems: "center" }}>
+          <div className="household-month-nav" style={{ flex: "1 1 auto", justifyContent: "center", order: 1 }}>
             <button type="button" onClick={() => shift(-1)}>
               ‹
             </button>
-            <div>
-              <div className="mono muted">{props.cursor.year}년</div>
-              <div className="title">{monthLabelKo(props.cursor.monthIndex)}</div>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
+              <span className="mono muted" style={{ fontSize: "14px" }}>{props.cursor.year}년</span>
+              <span className="title">{monthLabelKo(props.cursor.monthIndex)}</span>
             </div>
             <button type="button" onClick={() => shift(1)}>
               ›
@@ -423,12 +423,14 @@ function CalendarView(props: {
               {props.t.actions.today}
             </button>
           </div>
-          <div className="household-header-actions">
-            <LegendHelp />
-            <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
+          <div style={{ order: 2, marginLeft: "auto" }}>
             <button type="button" className="household-btn-primary" onClick={props.onAdd}>
               {props.t.actions.add}
             </button>
+          </div>
+          <div style={{ order: 3, flexBasis: "100%", display: "flex", justifyContent: "flex-end", marginTop: "12px", gap: "10px" }}>
+            <LegendHelp />
+            <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
           </div>
         </header>
 
