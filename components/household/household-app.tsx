@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition, type Dispatch, type SetStateAction } from "react";
+import React, { useMemo, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import {
   addDebtPaymentAction,
   deleteDebtPaymentAction,
@@ -401,6 +401,16 @@ function CalendarView(props: {
     });
   }
 
+  const monthInputRef = React.useRef<HTMLInputElement>(null);
+  const monthValue = `${props.cursor.year}-${String(props.cursor.monthIndex + 1).padStart(2, "0")}`;
+
+  function handleMonthChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const [year, month] = e.target.value.split("-").map(Number);
+    if (year && month) {
+      props.setCursor({ year, monthIndex: month - 1 });
+    }
+  }
+
   return (
     <div className="household-layout">
       <main className="household-main">
@@ -409,9 +419,25 @@ function CalendarView(props: {
             <button type="button" onClick={() => shift(-1)}>
               ‹
             </button>
-            <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
-              <span className="mono muted" style={{ fontSize: "14px" }}>{props.cursor.year}년</span>
+            <div
+              style={{ display: "flex", alignItems: "baseline", gap: "8px", cursor: "pointer" }}
+              onClick={() => monthInputRef.current?.showPicker?.() || monthInputRef.current?.focus()}
+            >
+              <span className="title">{props.cursor.year}년</span>
               <span className="title">{monthLabelKo(props.cursor.monthIndex)}</span>
+              <input
+                ref={monthInputRef}
+                type="month"
+                value={monthValue}
+                onChange={handleMonthChange}
+                style={{
+                  position: "absolute",
+                  opacity: 0,
+                  pointerEvents: "none",
+                  width: 0,
+                  height: 0,
+                }}
+              />
             </div>
             <button type="button" onClick={() => shift(1)}>
               ›
