@@ -10,9 +10,10 @@ import type { SessionUser } from "@/lib/types";
 
 interface SiteHeaderProps {
   user: SessionUser | null;
+  hideMenu?: boolean;
 }
 
-export async function SiteHeader({ user }: SiteHeaderProps) {
+export async function SiteHeader({ user, hideMenu = false }: SiteHeaderProps) {
   const [headerStore, locale] = await Promise.all([headers(), getRequestLocale()]);
   const onShopHost = headerStore.get("x-bibibig-site") === "shop";
   const homeHref = apexHomeHref(headerStore.get("host"), onShopHost);
@@ -31,14 +32,16 @@ export async function SiteHeader({ user }: SiteHeaderProps) {
             Bibibigbar
           </a>
         )}
-        <SiteMenu
-          locale={locale}
-          blogHref={blogMenuHref()}
-          mapHref={pageHref("/travel-map")}
-          workHref={pageHref("/work")}
-          aboutHref={pageHref("/about")}
-          adminHref={pageHref("/admin")}
-        />
+        {!hideMenu && (
+          <SiteMenu
+            locale={locale}
+            blogHref={blogMenuHref()}
+            mapHref={pageHref("/travel-map")}
+            workHref={pageHref("/work")}
+            aboutHref={pageHref("/about")}
+            adminHref={pageHref("/admin")}
+          />
+        )}
         <div className="site-actions">
           <LocaleSwitch locale={locale} />
           {user ? (

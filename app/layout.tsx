@@ -84,6 +84,8 @@ export default async function RootLayout({
 
   const user = await getCurrentUser();
   const skip = getSiteCopy(locale).skip;
+  const pathname = headerStore.get("x-bibibig-path") || "";
+  const isHouseholdPage = pathname.startsWith("/admin/household");
 
   return (
     <html lang={htmlLang}>
@@ -97,9 +99,9 @@ export default async function RootLayout({
         <a href="#main-content" className="skip-link">
           {skip}
         </a>
-        <SiteHeader user={user} />
+        <SiteHeader user={user} hideMenu={isHouseholdPage} />
         <main id="main-content">{children}</main>
-        <SiteFooter />
+        {!isHouseholdPage && <SiteFooter />}
         <Analytics />
       </body>
     </html>
