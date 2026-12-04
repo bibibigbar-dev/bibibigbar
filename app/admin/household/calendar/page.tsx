@@ -11,7 +11,7 @@ export default async function AdminHouseholdCalendarPage() {
   const snapshot = await loadHouseholdSnapshot();
 
   return (
-    <div className="container pt-4 pb-8 sm:pt-6 sm:pb-10">
+    <div className="px-4 py-4 sm:px-6">
       <HouseholdApp initial={snapshot} />
     </div>
   );
