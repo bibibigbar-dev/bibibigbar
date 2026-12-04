@@ -1041,11 +1041,11 @@ function EntryModal(props: {
             <label>
               {props.t.form.date}
               <div className="amount">
-                <span>{props.t.listRepeat.monthly}</span>
                 <input
                   value={props.form.dayOfMonth}
                   onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
                   inputMode="numeric"
+                  style={{ textAlign: "center" }}
                 />
                 <span>{props.t.dayLabel}</span>
               </div>
