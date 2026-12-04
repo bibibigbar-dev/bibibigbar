@@ -643,7 +643,11 @@ function ListView(props: {
     .map((region) => {
       const regionEntries = entries.filter((entry) => entry.region === region);
       const groups = HOUSEHOLD_CATEGORIES.map((cat) => {
-        const rows = regionEntries.filter((entry) => entry.category === cat.id);
+        const rows = regionEntries.filter((entry) => {
+          // "debt" 카테고리는 "card"로 취급
+          if (entry.category === "debt") return cat.id === "card";
+          return entry.category === cat.id;
+        });
         const total = rows.reduce((sum, row) => sum + (row.kind === "income" ? row.amount : -row.amount), 0);
         return { ...cat, rows, total };
       }).filter((group) => group.rows.length > 0 || group.id === "income" || group.id === "housing");
