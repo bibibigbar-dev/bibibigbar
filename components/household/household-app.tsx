@@ -390,7 +390,7 @@ function CalendarView(props: {
     <div className="household-layout">
       <main className="household-main">
         <header className="household-header">
-          <div className="household-month-nav">
+          <div className="household-month-nav" style={{ justifyContent: "center" }}>
             <button type="button" onClick={() => shift(-1)}>
               ‹
             </button>
@@ -609,11 +609,7 @@ function ListView(props: {
 
   return (
     <div className="household-panel">
-      <header className="household-header">
-        <div>
-          <div className="title">전체 항목</div>
-          <p className="muted">등록한 수입과 지출을 분류별로 확인하고 수정합니다. 금액은 월 기준입니다.</p>
-        </div>
+      <header className="household-header" style={{ justifyContent: "flex-end" }}>
         <div className="household-header-actions">
           <RegionToggle region={props.region} setRegion={props.setRegion} />
           <button type="button" className="household-btn-primary" onClick={props.onAdd}>
@@ -688,14 +684,7 @@ function CashView(props: {
   const regions = (["US", "KR"] as const).filter((item) => props.region === "ALL" || props.region === item);
   return (
     <div className="household-panel">
-      <header className="household-header">
-        <div>
-          <div className="title">현금 흐름</div>
-          <p className="muted">
-            통장 잔고에 급여와 예정된 지출을 반영해 앞으로 90일 잔고를 계산합니다. 잔고가 안전 자금 아래로 내려가지 않는
-            선에서 추가로 갚을 수 있는 돈을 보여줍니다.
-          </p>
-        </div>
+      <header className="household-header" style={{ justifyContent: "flex-end" }}>
         <RegionToggle region={props.region} setRegion={props.setRegion} />
       </header>
       {regions.map((region) => {
@@ -819,11 +808,7 @@ function DebtView(props: {
 
   return (
     <div className="household-panel">
-      <header className="household-header">
-        <div>
-          <div className="title">상환 기록</div>
-          <p className="muted">대출과 신용카드 잔액이 줄어드는 과정을 기록합니다.</p>
-        </div>
+      <header className="household-header" style={{ justifyContent: "flex-end" }}>
         <RegionToggle region={props.region} setRegion={props.setRegion} />
       </header>
       <div className="debt-layout">
