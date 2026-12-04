@@ -25,6 +25,7 @@ interface EntryRow {
   note: string;
   debt_balance: number | string | null;
   debt_rate: number | string | null;
+  credit_limit: number | string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -113,6 +114,7 @@ function mapEntry(row: EntryRow): HouseholdEntry {
     note: row.note || "",
     debtBalance: row.debt_balance == null ? null : num(row.debt_balance),
     debtRate: row.debt_rate == null ? null : num(row.debt_rate),
+    creditLimit: row.credit_limit == null ? null : num(row.credit_limit),
     isActive: row.is_active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -238,6 +240,7 @@ export async function upsertHouseholdEntry(input: HouseholdEntryInput) {
       note: input.note || "",
       debt_balance: input.debtBalance ?? null,
       debt_rate: input.debtRate ?? null,
+      credit_limit: input.creditLimit ?? null,
       is_active: true,
       updated_at: now,
       created_at: now,

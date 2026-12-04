@@ -50,6 +50,7 @@ interface FormState {
   note: string;
   debtBalance: string;
   debtRate: string;
+  creditLimit: string;
 }
 
 const emptyForm = (): FormState => ({
@@ -63,6 +64,7 @@ const emptyForm = (): FormState => ({
   note: "",
   debtBalance: "",
   debtRate: "",
+  creditLimit: "",
 });
 
 export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
@@ -133,6 +135,7 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       note: entry.note,
       debtBalance: entry.debtBalance == null ? "" : String(entry.debtBalance),
       debtRate: entry.debtRate == null ? "" : String(entry.debtRate),
+      creditLimit: entry.creditLimit == null ? "" : String(entry.creditLimit),
     });
     setFormOpen(true);
   }
@@ -149,8 +152,9 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       dayOfMonth: Math.min(31, Math.max(1, Number(form.dayOfMonth) || 1)),
       repeatRule: form.repeatRule,
       note: form.note,
-      debtBalance: form.category === "debt" && form.debtBalance ? Number(form.debtBalance) : null,
-      debtRate: form.category === "debt" && form.debtRate ? Number(form.debtRate) : null,
+      debtBalance: form.category === "loan" && form.debtBalance ? Number(form.debtBalance) : null,
+      debtRate: form.category === "loan" && form.debtRate ? Number(form.debtRate) : null,
+      creditLimit: form.category === "card" && form.creditLimit ? Number(form.creditLimit) : null,
     };
     startTransition(async () => {
       try {
@@ -812,7 +816,7 @@ function DebtView(props: {
   onDeletePayment: (id: string) => void;
 }) {
   const debts = filterEntries(props.snapshot.entries, props.region).filter(
-    (entry) => entry.category === "debt" || entry.debtBalance != null
+    (entry) => entry.category === "loan" || entry.category === "card" || entry.debtBalance != null || entry.creditLimit != null
   );
   const active = debts.find((item) => item.id === props.debtId) || debts[0] || null;
   const payments = active
@@ -1024,10 +1028,10 @@ function EntryModal(props: {
               </div>
             </div>
           </div>
-          {props.form.category === "debt" ? (
+          {props.form.category === "loan" ? (
             <div className="grid-2 debt-extra">
               <label>
-                남은 원금
+                {props.t.form.debtBalance}
                 <div className="amount">
                   <span>{currency === "USD" ? "$" : "₩"}</span>
                   <input
@@ -1037,13 +1041,28 @@ function EntryModal(props: {
                 </div>
               </label>
               <label>
-                연 금리
+                {props.t.form.debtRate}
                 <div className="amount">
                   <input
                     value={props.form.debtRate}
                     onChange={(e) => props.setForm((current) => ({ ...current, debtRate: e.target.value }))}
                   />
                   <span>%</span>
+                </div>
+              </label>
+            </div>
+          ) : null}
+          {props.form.category === "card" ? (
+            <div className="debt-extra">
+              <label>
+                {props.t.form.creditLimit}
+                <div className="amount">
+                  <span>{currency === "USD" ? "$" : "₩"}</span>
+                  <input
+                    value={props.form.creditLimit}
+                    onChange={(e) => props.setForm((current) => ({ ...current, creditLimit: e.target.value }))}
+                    placeholder="0"
+                  />
                 </div>
               </label>
             </div>

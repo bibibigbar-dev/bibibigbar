@@ -18,6 +18,7 @@ export interface HouseholdEntry {
   note: string;
   debtBalance: number | null;
   debtRate: number | null;
+  creditLimit: number | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -77,4 +78,5 @@ export interface HouseholdEntryInput {
   note?: string;
   debtBalance?: number | null;
   debtRate?: number | null;
+  creditLimit?: number | null;
 }

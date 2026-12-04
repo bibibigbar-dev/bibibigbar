@@ -6,7 +6,8 @@ export const HOUSEHOLD_CATEGORIES = [
   { id: "transport", label: "교통", kind: "expense" as const, color: "#4A4741" },
   { id: "insurance", label: "보험", kind: "expense" as const, color: "#6E6A62" },
   { id: "subscription", label: "구독", kind: "expense" as const, color: "#0B0B0F" },
-  { id: "debt", label: "대출/카드", kind: "expense" as const, color: "#C2410C" },
+  { id: "loan", label: "대출", kind: "expense" as const, color: "#C2410C" },
+  { id: "card", label: "카드", kind: "expense" as const, color: "#EA580C" },
   { id: "other", label: "기타", kind: "expense" as const, color: "#A09B91" },
 ];
 
