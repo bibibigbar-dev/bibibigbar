@@ -1039,16 +1039,19 @@ function EntryModal(props: {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
             <label>
-              {props.t.form.date}
-              <div className="amount">
-                <input
-                  value={props.form.dayOfMonth}
-                  onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
-                  inputMode="numeric"
-                  style={{ textAlign: "center" }}
-                />
-                <span>{props.t.dayLabel}</span>
-              </div>
+              {props.t.form.date} ({props.t.dayLabel})
+              <input
+                value={props.form.dayOfMonth}
+                onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
+                inputMode="numeric"
+                style={{
+                  height: "42px",
+                  border: "1px solid #cfcbc2",
+                  padding: "0 12px",
+                  background: "#fff",
+                  width: "100%",
+                }}
+              />
             </label>
             <label>
               {props.t.form.repeat}
