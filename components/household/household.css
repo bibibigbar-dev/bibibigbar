@@ -7,13 +7,17 @@
   --hh-soft: #e9e6df;
   --hh-paper: #ffffff;
   --hh-wash: #faf9f6;
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color: var(--hh-ink);
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
 }
 
 .household-shell .mono {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .household-shell .muted {
@@ -39,11 +43,13 @@
   background: transparent;
   padding: 12px 0 11px;
   font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
   margin-bottom: -1px;
   color: var(--hh-muted);
   border-bottom: 2px solid transparent;
   white-space: nowrap;
+  letter-spacing: -0.01em;
 }
 
 .household-topnav button.is-active {
@@ -98,8 +104,8 @@
 .household-header .title {
   font-size: 34px;
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   color: var(--hh-blue);
 }
 
