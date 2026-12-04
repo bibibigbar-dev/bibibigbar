@@ -182,6 +182,20 @@ export const siteCopy = {
       netIncome: "Net balance",
       selected: "item",
       selectedPlural: "items",
+      listRepeat: {
+        monthly: "Monthly",
+        once: "Once",
+      },
+      listActions: {
+        edit: "Edit",
+        delete: "Delete",
+      },
+      dayLabel: "day",
+      newItem: "New item",
+      setupTitle: "Household DB tables not found",
+      setupDescription: "Run the migration in Supabase SQL Editor to activate the calendar with seed data.",
+      setupProject: "Project:",
+      setupCopy: "Copy SQL",
     },
   },
   ko: {
@@ -365,6 +379,20 @@ export const siteCopy = {
       netIncome: "남는 돈",
       selected: "건",
       selectedPlural: "건",
+      listRepeat: {
+        monthly: "매월",
+        once: "한번",
+      },
+      listActions: {
+        edit: "수정",
+        delete: "삭제",
+      },
+      dayLabel: "일",
+      newItem: "새 항목",
+      setupTitle: "가계부 DB 테이블이 아직 없습니다",
+      setupDescription: "Supabase SQL Editor에서 아래 마이그레이션을 한 번 실행하면 시드 데이터와 함께 캘린더가 활성화됩니다.",
+      setupProject: "프로젝트:",
+      setupCopy: "SQL 복사",
     },
   },
 } as const;

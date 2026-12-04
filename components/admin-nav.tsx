@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getRequestLocale } from "@/lib/get-locale";
+import { getSiteCopy } from "@/lib/site-copy";
 
 type AdminNavKey = "overview" | "blog" | "shop" | "english";
 
@@ -13,12 +15,12 @@ const blogLinks = [
   { href: "/english/admin", key: "english", label: "English" },
 ] as const;
 
-const sections = [
-  { key: "blog", label: "블로그", href: "/admin" },
-  { key: "household", label: "가계부", href: "/admin/household/calendar" },
-] as const;
-
-export function AdminNav({ current }: AdminNavProps) {
+export async function AdminNav({ current }: AdminNavProps) {
+  const locale = await getRequestLocale();
+  const sections = [
+    { key: "blog", label: locale === "ko" ? "블로그" : "Blog", href: "/admin" },
+    { key: "household", label: locale === "ko" ? "가계부" : "Household", href: "/admin/household/calendar" },
+  ] as const;
   return (
     <div className="mb-8 space-y-3">
       <div className="flex flex-wrap gap-2">

@@ -166,7 +166,7 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
   if (!snapshot.ready) {
     return (
       <div className="household-shell">
-        <SetupPanel sql={snapshot.setupSql || ""} />
+        <SetupPanel sql={snapshot.setupSql || ""} t={t} />
       </div>
     );
   }
@@ -308,13 +308,13 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
   );
 }
 
-function SetupPanel({ sql }: { sql: string }) {
+function SetupPanel({ sql, t }: { sql: string; t: ReturnType<typeof getSiteCopy>["household"] }) {
   return (
     <div className="household-setup">
-      <h2>가계부 DB 테이블이 아직 없습니다</h2>
+      <h2>{t.setupTitle}</h2>
       <p>
-        Supabase SQL Editor에서 아래 마이그레이션을 한 번 실행하면 시드 데이터와 함께 캘린더가 활성화됩니다.
-        프로젝트: <code>obpgjzrltdwvhyynafkx</code>
+        {t.setupDescription}
+        {" "}{t.setupProject} <code>obpgjzrltdwvhyynafkx</code>
       </p>
       <textarea readOnly value={sql} rows={18} />
       <button
@@ -322,7 +322,7 @@ function SetupPanel({ sql }: { sql: string }) {
         onClick={() => navigator.clipboard.writeText(sql)}
         className="household-btn-primary"
       >
-        SQL 복사
+        {t.setupCopy}
       </button>
     </div>
   );
@@ -652,8 +652,8 @@ function ListView(props: {
                 {group.rows.map((row) => (
                   <div key={row.id} className="list-row">
                     <div>
-                      <strong>{row.dayOfMonth}일</strong>
-                      <span className="muted">{row.repeatRule === "monthly" ? "매월" : "한번"}</span>
+                      <strong>{row.dayOfMonth}{props.t.dayLabel}</strong>
+                      <span className="muted">{row.repeatRule === "monthly" ? props.t.listRepeat.monthly : props.t.listRepeat.once}</span>
                     </div>
                     <div>
                       <div className="name-line">
@@ -669,10 +669,10 @@ function ListView(props: {
                     </strong>
                     <div className="row-actions">
                       <button type="button" onClick={() => props.onEdit(row)}>
-                        수정
+                        {props.t.listActions.edit}
                       </button>
                       <button type="button" onClick={() => props.onDelete(row.id)}>
-                        삭제
+                        {props.t.listActions.delete}
                       </button>
                     </div>
                   </div>
@@ -997,13 +997,13 @@ function EntryModal(props: {
             <label>
               {props.t.form.date}
               <div className="amount">
-                <span>매월</span>
+                <span>{props.t.listRepeat.monthly}</span>
                 <input
                   value={props.form.dayOfMonth}
                   onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
                   inputMode="numeric"
                 />
-                <span>일</span>
+                <span>{props.t.dayLabel}</span>
               </div>
             </label>
             <div className="field">
@@ -1063,7 +1063,7 @@ function EntryModal(props: {
               </button>
             ) : (
               <span className="muted">
-                {props.form.name || "새 항목"} · 매월 {props.form.dayOfMonth || "—"}일
+                {props.form.name || props.t.newItem} · {props.t.listRepeat.monthly} {props.form.dayOfMonth || "—"}{props.t.dayLabel}
               </span>
             )}
           </div>
