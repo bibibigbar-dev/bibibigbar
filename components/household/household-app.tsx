@@ -429,7 +429,7 @@ function CalendarView(props: {
           </div>
           <div style={{ order: 2, marginLeft: "auto" }}>
             <button type="button" className="household-btn-primary" onClick={props.onAdd}>
-              {props.t.actions.add}
+              +
             </button>
           </div>
           <div style={{ order: 3, flexBasis: "100%", display: "flex", justifyContent: "flex-end", marginTop: "12px", gap: "10px" }}>
@@ -631,7 +631,7 @@ function ListView(props: {
         <div className="household-header-actions">
           <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
           <button type="button" className="household-btn-primary" onClick={props.onAdd}>
-            {props.t.actions.add}
+            +
           </button>
         </div>
       </header>
@@ -932,7 +932,6 @@ function EntryModal(props: {
         <div className="household-modal-head">
           <div>
             <strong>{props.form.id ? props.t.form.editTitle : props.t.form.addTitle}</strong>
-            <p className="muted">{props.t.form.description}</p>
           </div>
           <button type="button" onClick={props.onClose}>
             ✕
@@ -956,35 +955,48 @@ function EntryModal(props: {
               ))}
             </div>
           </div>
-          <div className="field">
-            <span>{props.t.form.category}</span>
-            <div className="cats">
+          <label>
+            {props.t.form.category}
+            <select
+              value={props.form.category}
+              onChange={(e) =>
+                props.setForm((current) => {
+                  const cat = HOUSEHOLD_CATEGORIES.find((c) => c.id === e.target.value);
+                  return {
+                    ...current,
+                    category: e.target.value,
+                    kind: cat?.kind || "expense",
+                  };
+                })
+              }
+              style={{
+                height: "42px",
+                border: "1px solid #cfcbc2",
+                padding: "0 12px",
+                background: "#fff",
+                fontSize: "inherit",
+                width: "100%",
+              }}
+            >
               {HOUSEHOLD_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={props.form.category === cat.id ? "is-active" : ""}
-                  onClick={() =>
-                    props.setForm((current) => ({
-                      ...current,
-                      category: cat.id,
-                      kind: cat.kind,
-                    }))
-                  }
-                >
-                  <i style={{ background: cat.color }} />
+                <option key={cat.id} value={cat.id}>
                   {cat.label}
-                </button>
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+          </label>
           <div className="grid-2">
             <label>
               {props.t.form.name}
               <input
                 value={props.form.name}
                 onChange={(e) => props.setForm((current) => ({ ...current, name: e.target.value }))}
-                placeholder="예: 렌트"
+                style={{
+                  height: "42px",
+                  border: "1px solid #cfcbc2",
+                  padding: "0 12px",
+                  background: "#fff",
+                }}
               />
             </label>
             <label>
