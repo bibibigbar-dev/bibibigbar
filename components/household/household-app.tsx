@@ -394,6 +394,8 @@ function CalendarView(props: {
       return { region, summary };
     });
 
+  const [monthInputRef] = React.useState<React.RefObject<HTMLInputElement>>(() => React.createRef());
+  
   function shift(delta: number) {
     props.setCursor((current) => {
       const date = new Date(current.year, current.monthIndex + delta, 1);
@@ -401,7 +403,6 @@ function CalendarView(props: {
     });
   }
 
-  const monthInputRef = React.useRef<HTMLInputElement>(null);
   const monthValue = `${props.cursor.year}-${String(props.cursor.monthIndex + 1).padStart(2, "0")}`;
 
   function handleMonthChange(e: React.ChangeEvent<HTMLInputElement>) {
