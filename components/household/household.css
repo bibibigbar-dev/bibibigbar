@@ -151,7 +151,8 @@
   height: 36px;
   padding: 0 16px;
   border: 0;
-  background: var(--hh-blue);
+  background: var(--hh-blue) !important;
+  background-color: var(--hh-blue) !important;
   color: #fff !important;
   font-size: 13px;
   font-weight: 600;
@@ -1088,6 +1089,8 @@
     height: 28px;
     padding: 0 10px;
     font-size: 11px;
+    background: var(--hh-blue) !important;
+    background-color: var(--hh-blue) !important;
     color: #fff !important;
   }
 

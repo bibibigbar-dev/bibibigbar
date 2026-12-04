@@ -698,7 +698,7 @@ function CashView(props: {
   return (
     <div className="household-panel">
       <header className="household-header" style={{ justifyContent: "flex-end" }}>
-        <RegionToggle region={props.region} setRegion={props.setRegion} />
+        <RegionToggle region={props.region} setRegion={props.setRegion} t={props.t} />
       </header>
       {regions.map((region) => {
         const account = props.snapshot.accounts.find((item) => item.region === region) || {
