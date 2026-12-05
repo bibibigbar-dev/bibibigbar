@@ -9,7 +9,7 @@ import {
   toggleHouseholdCompletionAction,
   updateHouseholdAccountAction,
 } from "@/lib/actions/household";
-import { HOUSEHOLD_CATEGORIES, REGION_BG, REGION_DOT, categoryMeta } from "@/lib/household/constants";
+import { DAYS_OF_WEEK, HOUSEHOLD_CATEGORIES, REGION_BG, REGION_DOT, categoryMeta } from "@/lib/household/constants";
 import {
   daysInMonth,
   entryColor,
@@ -46,7 +46,10 @@ interface FormState {
   kind: "income" | "expense";
   category: string;
   dayOfMonth: string;
-  repeatRule: "monthly" | "once";
+  repeatRule: "monthly" | "weekly" | "biweekly" | "once";
+  dayOfWeek: string;
+  startDate: string;
+  endDate: string;
   note: string;
   debtBalance: string;
   debtRate: string;
@@ -61,6 +64,9 @@ const emptyForm = (): FormState => ({
   category: "other",
   dayOfMonth: String(new Date().getDate()),
   repeatRule: "monthly",
+  dayOfWeek: "0",
+  startDate: "",
+  endDate: "",
   note: "",
   debtBalance: "",
   debtRate: "",
@@ -132,6 +138,9 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       category: entry.category,
       dayOfMonth: String(entry.dayOfMonth),
       repeatRule: entry.repeatRule,
+      dayOfWeek: entry.dayOfWeek == null ? "0" : String(entry.dayOfWeek),
+      startDate: entry.startDate || "",
+      endDate: entry.endDate || "",
       note: entry.note,
       debtBalance: entry.debtBalance == null ? "" : String(entry.debtBalance),
       debtRate: entry.debtRate == null ? "" : String(entry.debtRate),
@@ -152,6 +161,9 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       category: form.category,
       dayOfMonth: Math.min(31, Math.max(1, Number(form.dayOfMonth) || 1)),
       repeatRule: form.repeatRule,
+      dayOfWeek: (form.repeatRule === "weekly" || form.repeatRule === "biweekly") ? Number(form.dayOfWeek) : null,
+      startDate: form.startDate || null,
+      endDate: form.endDate || null,
       note: form.note,
       debtBalance: form.category === "loan" && form.debtBalance ? Number(form.debtBalance) : null,
       debtRate: form.category === "loan" && form.debtRate ? Number(form.debtRate) : null,
@@ -1013,7 +1025,32 @@ function EntryModal(props: {
               </div>
             </label>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <label>
+            {props.t.form.repeat}
+            <select
+              value={props.form.repeatRule}
+              onChange={(e) =>
+                props.setForm((current) => ({
+                  ...current,
+                  repeatRule: e.target.value as "monthly" | "weekly" | "biweekly" | "once",
+                }))
+              }
+              style={{
+                height: "42px",
+                border: "1px solid #cfcbc2",
+                padding: "0 12px",
+                background: "#fff",
+                fontSize: "inherit",
+                width: "100%",
+              }}
+            >
+              <option value="monthly">{props.t.form.monthly}</option>
+              <option value="weekly">{props.t.form.weekly}</option>
+              <option value="biweekly">{props.t.form.biweekly}</option>
+              <option value="once">{props.t.form.once}</option>
+            </select>
+          </label>
+          {props.form.repeatRule === "monthly" && (
             <label>
               {props.t.form.date} ({props.t.dayLabel})
               <input
@@ -1029,28 +1066,60 @@ function EntryModal(props: {
                 }}
               />
             </label>
+          )}
+          {(props.form.repeatRule === "weekly" || props.form.repeatRule === "biweekly") && (
             <label>
-              {props.t.form.repeat}
-              <div style={{ display: "flex", height: "42px", border: "1px solid #cfcbc2", background: "#fff" }}>
-                {(["monthly", "once"] as const).map((rule) => (
-                  <button
-                    key={rule}
-                    type="button"
-                    style={{
-                      flex: 1,
-                      border: 0,
-                      background: props.form.repeatRule === rule ? "var(--hh-blue)" : "transparent",
-                      color: props.form.repeatRule === rule ? "#fff" : "var(--hh-ink)",
-                      fontWeight: props.form.repeatRule === rule ? 700 : 400,
-                      cursor: "pointer",
-                      fontSize: "14px",
-                    }}
-                    onClick={() => props.setForm((current) => ({ ...current, repeatRule: rule }))}
-                  >
-                    {rule === "monthly" ? props.t.form.monthly : props.t.form.once}
-                  </button>
+              {props.t.form.dayOfWeek}
+              <select
+                value={props.form.dayOfWeek}
+                onChange={(e) => props.setForm((current) => ({ ...current, dayOfWeek: e.target.value }))}
+                style={{
+                  height: "42px",
+                  border: "1px solid #cfcbc2",
+                  padding: "0 12px",
+                  background: "#fff",
+                  fontSize: "inherit",
+                  width: "100%",
+                }}
+              >
+                {DAYS_OF_WEEK.map((day) => (
+                  <option key={day.value} value={day.value}>
+                    {day.label}
+                  </option>
                 ))}
-              </div>
+              </select>
+            </label>
+          )}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            <label>
+              {props.t.form.startDate}
+              <input
+                type="date"
+                value={props.form.startDate}
+                onChange={(e) => props.setForm((current) => ({ ...current, startDate: e.target.value }))}
+                style={{
+                  height: "42px",
+                  border: "1px solid #cfcbc2",
+                  padding: "0 12px",
+                  background: "#fff",
+                  width: "100%",
+                }}
+              />
+            </label>
+            <label>
+              {props.t.form.endDate} ({props.t.form.endDateOptional})
+              <input
+                type="date"
+                value={props.form.endDate}
+                onChange={(e) => props.setForm((current) => ({ ...current, endDate: e.target.value }))}
+                style={{
+                  height: "42px",
+                  border: "1px solid #cfcbc2",
+                  padding: "0 12px",
+                  background: "#fff",
+                  width: "100%",
+                }}
+              />
             </label>
           </div>
           {props.form.category === "loan" ? (

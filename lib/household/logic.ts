@@ -20,16 +20,72 @@ export function parseDateKey(value: string) {
   return { year: y, monthIndex: m - 1, day: d };
 }
 
-export function occurrenceForMonth(entry: HouseholdEntry, year: number, monthIndex: number) {
-  if (!entry.isActive) return null;
-  if (entry.repeatRule === "once") {
-    if (!entry.onceDate) return null;
-    const parsed = parseDateKey(entry.onceDate);
-    if (parsed.year !== year || parsed.monthIndex !== monthIndex) return null;
-    return entry.onceDate;
+function occurrencesForMonthMultiple(entry: HouseholdEntry, year: number, monthIndex: number): string[] {
+  if (!entry.isActive) return [];
+
+  // Check start/end date bounds
+  const monthStart = new Date(year, monthIndex, 1);
+  const monthEnd = new Date(year, monthIndex + 1, 0);
+  
+  if (entry.startDate) {
+    const start = new Date(entry.startDate);
+    if (start > monthEnd) return [];
   }
-  const day = clampDay(year, monthIndex, entry.dayOfMonth);
-  return toDateKey(year, monthIndex, day);
+  
+  if (entry.endDate) {
+    const end = new Date(entry.endDate);
+    if (end < monthStart) return [];
+  }
+
+  if (entry.repeatRule === "once") {
+    if (!entry.onceDate) return [];
+    const parsed = parseDateKey(entry.onceDate);
+    if (parsed.year !== year || parsed.monthIndex !== monthIndex) return [];
+    return [entry.onceDate];
+  }
+
+  if (entry.repeatRule === "monthly") {
+    const day = clampDay(year, monthIndex, entry.dayOfMonth);
+    const date = toDateKey(year, monthIndex, day);
+    const dateObj = new Date(year, monthIndex, day);
+    
+    if (entry.startDate && dateObj < new Date(entry.startDate)) return [];
+    if (entry.endDate && dateObj > new Date(entry.endDate)) return [];
+    
+    return [date];
+  }
+
+  if (entry.repeatRule === "weekly" || entry.repeatRule === "biweekly") {
+    if (entry.dayOfWeek == null) return [];
+    
+    const dates: string[] = [];
+    const targetDay = entry.dayOfWeek;
+    const days = daysInMonth(year, monthIndex);
+    
+    // Get start reference date for biweekly calculation
+    const startRef = entry.startDate ? new Date(entry.startDate) : new Date(year, monthIndex, 1);
+    
+    for (let day = 1; day <= days; day++) {
+      const dateObj = new Date(year, monthIndex, day);
+      
+      if (dateObj.getDay() !== targetDay) continue;
+      if (entry.startDate && dateObj < new Date(entry.startDate)) continue;
+      if (entry.endDate && dateObj > new Date(entry.endDate)) continue;
+      
+      if (entry.repeatRule === "biweekly") {
+        // Check if this occurrence is on the right biweekly cycle
+        const diffTime = dateObj.getTime() - startRef.getTime();
+        const diffWeeks = Math.floor(diffTime / (7 * 24 * 60 * 60 * 1000));
+        if (diffWeeks % 2 !== 0) continue;
+      }
+      
+      dates.push(toDateKey(year, monthIndex, day));
+    }
+    
+    return dates;
+  }
+
+  return [];
 }
 
 export function filterEntries(entries: HouseholdEntry[], region: HouseholdRegion) {
@@ -45,8 +101,10 @@ export function monthOccurrences(
 ) {
   const items: Array<{ entry: HouseholdEntry; date: string }> = [];
   for (const entry of filterEntries(entries, region)) {
-    const date = occurrenceForMonth(entry, year, monthIndex);
-    if (date) items.push({ entry, date });
+    const dates = occurrencesForMonthMultiple(entry, year, monthIndex);
+    for (const date of dates) {
+      items.push({ entry, date });
+    }
   }
   return items.sort((a, b) => a.date.localeCompare(b.date) || a.entry.name.localeCompare(b.entry.name));
 }

@@ -22,6 +22,9 @@ interface EntryRow {
   day_of_month: number;
   repeat_rule: string;
   once_date: string | null;
+  day_of_week: number | null;
+  start_date: string | null;
+  end_date: string | null;
   note: string;
   debt_balance: number | string | null;
   debt_rate: number | string | null;
@@ -106,6 +109,11 @@ function mapEntry(row: EntryRow): HouseholdEntry {
     category = row.debt_balance != null && num(row.debt_balance) > 0 ? "loan" : "card";
   }
 
+  let repeatRule: HouseholdEntry["repeatRule"] = "monthly";
+  if (row.repeat_rule === "once") repeatRule = "once";
+  else if (row.repeat_rule === "weekly") repeatRule = "weekly";
+  else if (row.repeat_rule === "biweekly") repeatRule = "biweekly";
+
   return {
     id: row.id,
     name: row.name,
@@ -115,8 +123,11 @@ function mapEntry(row: EntryRow): HouseholdEntry {
     kind: row.kind === "income" ? "income" : "expense",
     category,
     dayOfMonth: row.day_of_month,
-    repeatRule: row.repeat_rule === "once" ? "once" : "monthly",
+    repeatRule,
     onceDate: row.once_date,
+    dayOfWeek: row.day_of_week,
+    startDate: row.start_date,
+    endDate: row.end_date,
     note: row.note || "",
     debtBalance: row.debt_balance == null ? null : num(row.debt_balance),
     debtRate: row.debt_rate == null ? null : num(row.debt_rate),
@@ -247,6 +258,9 @@ export async function upsertHouseholdEntry(input: HouseholdEntryInput) {
       day_of_month: input.dayOfMonth,
       repeat_rule: input.repeatRule,
       once_date: input.repeatRule === "once" ? input.onceDate || null : null,
+      day_of_week: (input.repeatRule === "weekly" || input.repeatRule === "biweekly") ? input.dayOfWeek ?? null : null,
+      start_date: input.startDate || null,
+      end_date: input.endDate || null,
       note: input.note || "",
       debt_balance: input.debtBalance ?? null,
       debt_rate: input.debtRate ?? null,

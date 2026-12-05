@@ -25,3 +25,13 @@ export const REGION_BG = {
   US: "#E7EAFB",
   KR: "#FFF4C2",
 } as const;
+
+export const DAYS_OF_WEEK = [
+  { value: 0, label: "일요일", short: "일" },
+  { value: 1, label: "월요일", short: "월" },
+  { value: 2, label: "화요일", short: "화" },
+  { value: 3, label: "수요일", short: "수" },
+  { value: 4, label: "목요일", short: "목" },
+  { value: 5, label: "금요일", short: "금" },
+  { value: 6, label: "토요일", short: "토" },
+];

@@ -1,7 +1,7 @@
 export type HouseholdRegion = "US" | "KR" | "ALL";
 export type HouseholdCurrency = "USD" | "KRW";
 export type HouseholdKind = "income" | "expense";
-export type HouseholdRepeat = "monthly" | "once";
+export type HouseholdRepeat = "monthly" | "weekly" | "biweekly" | "once";
 export type HouseholdTab = "calendar" | "list" | "cash" | "debt";
 
 export interface HouseholdEntry {
@@ -15,6 +15,9 @@ export interface HouseholdEntry {
   dayOfMonth: number;
   repeatRule: HouseholdRepeat;
   onceDate: string | null;
+  dayOfWeek: number | null;
+  startDate: string | null;
+  endDate: string | null;
   note: string;
   debtBalance: number | null;
   debtRate: number | null;
@@ -75,6 +78,9 @@ export interface HouseholdEntryInput {
   dayOfMonth: number;
   repeatRule: HouseholdRepeat;
   onceDate?: string | null;
+  dayOfWeek?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
   note?: string;
   debtBalance?: number | null;
   debtRate?: number | null;
