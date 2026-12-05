@@ -1090,38 +1090,38 @@ function EntryModal(props: {
               </select>
             </label>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-            <label>
-              {props.t.form.startDate}
-              <input
-                type="date"
-                value={props.form.startDate}
-                onChange={(e) => props.setForm((current) => ({ ...current, startDate: e.target.value }))}
-                style={{
-                  height: "42px",
-                  border: "1px solid #cfcbc2",
-                  padding: "0 12px",
-                  background: "#fff",
-                  width: "100%",
-                }}
-              />
-            </label>
-            <label>
-              {props.t.form.endDate} ({props.t.form.endDateOptional})
-              <input
-                type="date"
-                value={props.form.endDate}
-                onChange={(e) => props.setForm((current) => ({ ...current, endDate: e.target.value }))}
-                style={{
-                  height: "42px",
-                  border: "1px solid #cfcbc2",
-                  padding: "0 12px",
-                  background: "#fff",
-                  width: "100%",
-                }}
-              />
-            </label>
-          </div>
+          <label>
+            {props.t.form.startDate}
+            <input
+              type="date"
+              value={props.form.startDate}
+              onChange={(e) => props.setForm((current) => ({ ...current, startDate: e.target.value }))}
+              style={{
+                height: "42px",
+                border: "1px solid #cfcbc2",
+                padding: "0 12px",
+                background: "#fff",
+                width: "100%",
+                fontSize: "16px",
+              }}
+            />
+          </label>
+          <label>
+            {props.t.form.endDate} ({props.t.form.endDateOptional})
+            <input
+              type="date"
+              value={props.form.endDate}
+              onChange={(e) => props.setForm((current) => ({ ...current, endDate: e.target.value }))}
+              style={{
+                height: "42px",
+                border: "1px solid #cfcbc2",
+                padding: "0 12px",
+                background: "#fff",
+                width: "100%",
+                fontSize: "16px",
+              }}
+            />
+          </label>
           {props.form.category === "loan" ? (
             <div className="grid-2 debt-extra">
               <label>
