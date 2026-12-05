@@ -100,6 +100,12 @@ function num(value: number | string | null | undefined) {
 }
 
 function mapEntry(row: EntryRow): HouseholdEntry {
+  // Legacy "debt" category: map to "loan" if has debtBalance, otherwise "card"
+  let category = row.category || "other";
+  if (category === "debt") {
+    category = row.debt_balance != null && num(row.debt_balance) > 0 ? "loan" : "card";
+  }
+
   return {
     id: row.id,
     name: row.name,
@@ -107,7 +113,7 @@ function mapEntry(row: EntryRow): HouseholdEntry {
     currency: row.currency === "KRW" ? "KRW" : "USD",
     region: row.region === "KR" ? "KR" : "US",
     kind: row.kind === "income" ? "income" : "expense",
-    category: row.category || "other",
+    category,
     dayOfMonth: row.day_of_month,
     repeatRule: row.repeat_rule === "once" ? "once" : "monthly",
     onceDate: row.once_date,
@@ -212,6 +218,10 @@ export async function loadHouseholdSnapshot(): Promise<HouseholdSnapshot> {
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    console.error("[loadHouseholdSnapshot] Error:", message);
+    if (error instanceof Error) {
+      console.error("[loadHouseholdSnapshot] Stack:", error.stack);
+    }
     if (message.includes("404") || message.includes("PGRST205") || message.includes("Could not find the table")) {
       return emptySnapshot(await readSetupSql());
     }
