@@ -20,6 +20,12 @@ export function parseDateKey(value: string) {
   return { year: y, monthIndex: m - 1, day: d };
 }
 
+function hasOccurrenceOnDate(entry: HouseholdEntry, dateKey: string): boolean {
+  const { year, monthIndex } = parseDateKey(dateKey);
+  const occurrences = occurrencesForMonthMultiple(entry, year, monthIndex);
+  return occurrences.includes(dateKey);
+}
+
 function occurrencesForMonthMultiple(entry: HouseholdEntry, year: number, monthIndex: number): string[] {
   if (!entry.isActive) return [];
 
@@ -175,8 +181,7 @@ export function upcomingUnpaid(
     const key = toDateKey(date.getFullYear(), date.getMonth(), date.getDate());
     for (const entry of filterEntries(entries, region)) {
       if (entry.kind !== "expense") continue;
-      const occ = occurrenceForMonth(entry, date.getFullYear(), date.getMonth());
-      if (occ !== key) continue;
+      if (!hasOccurrenceOnDate(entry, key)) continue;
       if (isCompleted(completions, entry.id, key)) continue;
       result.push({ entry, date: key });
     }
