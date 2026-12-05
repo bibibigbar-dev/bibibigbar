@@ -164,8 +164,8 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       dayOfMonth: Math.min(31, Math.max(1, Number(form.dayOfMonth) || 1)),
       repeatRule: form.repeatRule,
       dayOfWeek: (form.repeatRule === "weekly" || form.repeatRule === "biweekly") ? Number(form.dayOfWeek) : null,
-      startDate: form.startDate || null,
-      endDate: form.endDate || null,
+      startDate: null,
+      endDate: null,
       note: form.note,
       debtBalance: form.category === "loan" && form.debtBalance ? Number(form.debtBalance) : null,
       debtRate: form.category === "loan" && form.debtRate ? Number(form.debtRate) : null,
@@ -1016,7 +1016,9 @@ function EntryModal(props: {
                 width: "100%",
               }}
             >
-              {HOUSEHOLD_CATEGORIES.map((cat) => (
+              {HOUSEHOLD_CATEGORIES.filter(
+                (cat) => cat.id !== "income" || props.form.category === "income"
+              ).map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.label}
                 </option>
@@ -1050,54 +1052,56 @@ function EntryModal(props: {
               </div>
             </label>
           </div>
-          <label>
-            {props.t.form.repeat}
-            <select
-              value={props.form.repeatRule}
-              onChange={(e) =>
-                props.setForm((current) => ({
-                  ...current,
-                  repeatRule: e.target.value as "monthly" | "weekly" | "biweekly" | "once",
-                }))
-              }
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                fontSize: "inherit",
-                width: "100%",
-              }}
-            >
-              <option value="monthly">{props.t.form.monthly}</option>
-              <option value="weekly">{props.t.form.weekly}</option>
-              <option value="biweekly">{props.t.form.biweekly}</option>
-              <option value="once">{props.t.form.once}</option>
-            </select>
-          </label>
-          {props.form.repeatRule === "monthly" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            {(props.form.repeatRule === "weekly" || props.form.repeatRule === "biweekly") ? (
+              <label>
+                {props.t.form.dayOfWeek}
+                <select
+                  value={props.form.dayOfWeek}
+                  onChange={(e) => props.setForm((current) => ({ ...current, dayOfWeek: e.target.value }))}
+                  style={{
+                    height: "42px",
+                    border: "1px solid #cfcbc2",
+                    padding: "0 12px",
+                    background: "#fff",
+                    fontSize: "inherit",
+                    width: "100%",
+                  }}
+                >
+                  {DAYS_OF_WEEK.map((day) => (
+                    <option key={day.value} value={day.value}>
+                      {day.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                {props.t.form.date} ({props.t.dayLabel})
+                <input
+                  value={props.form.dayOfMonth}
+                  onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
+                  inputMode="numeric"
+                  style={{
+                    height: "42px",
+                    border: "1px solid #cfcbc2",
+                    padding: "0 12px",
+                    background: "#fff",
+                    width: "100%",
+                  }}
+                />
+              </label>
+            )}
             <label>
-              {props.t.form.date} ({props.t.dayLabel})
-              <input
-                value={props.form.dayOfMonth}
-                onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
-                inputMode="numeric"
-                style={{
-                  height: "42px",
-                  border: "1px solid #cfcbc2",
-                  padding: "0 12px",
-                  background: "#fff",
-                  width: "100%",
-                }}
-              />
-            </label>
-          )}
-          {(props.form.repeatRule === "weekly" || props.form.repeatRule === "biweekly") && (
-            <label>
-              {props.t.form.dayOfWeek}
+              {props.t.form.repeat}
               <select
-                value={props.form.dayOfWeek}
-                onChange={(e) => props.setForm((current) => ({ ...current, dayOfWeek: e.target.value }))}
+                value={props.form.repeatRule}
+                onChange={(e) =>
+                  props.setForm((current) => ({
+                    ...current,
+                    repeatRule: e.target.value as "monthly" | "weekly" | "biweekly" | "once",
+                  }))
+                }
                 style={{
                   height: "42px",
                   border: "1px solid #cfcbc2",
@@ -1107,46 +1111,13 @@ function EntryModal(props: {
                   width: "100%",
                 }}
               >
-                {DAYS_OF_WEEK.map((day) => (
-                  <option key={day.value} value={day.value}>
-                    {day.label}
-                  </option>
-                ))}
+                <option value="monthly">{props.t.form.monthly}</option>
+                <option value="weekly">{props.t.form.weekly}</option>
+                <option value="biweekly">{props.t.form.biweekly}</option>
+                <option value="once">{props.t.form.once}</option>
               </select>
             </label>
-          )}
-          <label>
-            {props.t.form.startDate}
-            <input
-              type="date"
-              value={props.form.startDate}
-              onChange={(e) => props.setForm((current) => ({ ...current, startDate: e.target.value }))}
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                width: "100%",
-                fontSize: "16px",
-              }}
-            />
-          </label>
-          <label>
-            {props.t.form.endDate} ({props.t.form.endDateOptional})
-            <input
-              type="date"
-              value={props.form.endDate}
-              onChange={(e) => props.setForm((current) => ({ ...current, endDate: e.target.value }))}
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                width: "100%",
-                fontSize: "16px",
-              }}
-            />
-          </label>
+          </div>
           {props.form.category === "loan" ? (
             <div className="grid-2 debt-extra">
               <label>
