@@ -142,10 +142,11 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
 
   function submitForm() {
     setError("");
+    const amount = Number(form.amount.replace(/,/g, ""));
     const payload: HouseholdEntryInput = {
       id: form.id,
       name: form.name,
-      amount: Number(form.amount.replace(/,/g, "")),
+      amount: isNaN(amount) ? 0 : amount,
       region: form.region,
       kind: form.category === "income" ? "income" : form.kind,
       category: form.category,
@@ -1007,6 +1008,7 @@ function EntryModal(props: {
                   value={props.form.amount}
                   onChange={(e) => props.setForm((current) => ({ ...current, amount: e.target.value }))}
                   inputMode="numeric"
+                  placeholder="0"
                 />
               </div>
             </label>
