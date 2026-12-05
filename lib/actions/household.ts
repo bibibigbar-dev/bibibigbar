@@ -25,7 +25,7 @@ export async function getHouseholdSnapshotAction() {
 export async function saveHouseholdEntryAction(input: HouseholdEntryInput) {
   await requireAdminPage("/admin/household/calendar");
   if (!input.name.trim()) throw new Error("Name is required.");
-  if (!(input.amount > 0)) throw new Error("Amount must be greater than zero.");
+  if (!(input.amount >= 0)) throw new Error("Amount must be zero or greater.");
   const entry = await upsertHouseholdEntry(input);
   refresh();
   return entry;
