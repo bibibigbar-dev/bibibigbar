@@ -9,6 +9,7 @@ import {
   toggleHouseholdCompletionAction,
   updateHouseholdAccountAction,
 } from "@/lib/actions/household";
+import { IncomeView } from "@/components/household/income-view";
 import { DAYS_OF_WEEK, HOUSEHOLD_CATEGORIES, REGION_BG, REGION_DOT, categoryMeta } from "@/lib/household/constants";
 import {
   daysInMonth,
@@ -78,6 +79,7 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
   const TABS: Array<{ id: HouseholdTab; label: string }> = [
     { id: "calendar", label: t.tabs.calendar },
     { id: "list", label: t.tabs.list },
+    { id: "income", label: t.tabs.income },
     { id: "cash", label: t.tabs.cash },
     { id: "debt", label: t.tabs.debt },
   ];
@@ -258,6 +260,25 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
               await reload();
             })
           }
+        />
+      ) : null}
+
+      {tab === "income" ? (
+        <IncomeView
+          snapshot={snapshot}
+          region={region}
+          t={t}
+          pending={pending}
+          onReload={reload}
+          onAddIncome={() => openCreate({ category: "income", kind: "income" })}
+          onEditIncome={openEdit}
+          onDeleteIncome={(id) =>
+            startTransition(async () => {
+              await deleteHouseholdEntryAction(id);
+              await reload();
+            })
+          }
+          RegionToggle={<RegionToggle region={region} setRegion={setRegion} t={t} />}
         />
       ) : null}
 
@@ -624,16 +645,20 @@ function ListView(props: {
   onEdit: (entry: HouseholdEntry) => void;
   onDelete: (id: string) => void;
 }) {
-  const entries = filterEntries(props.snapshot.entries, props.region);
+  const entries = filterEntries(props.snapshot.entries, props.region).filter(
+    (entry) => entry.kind !== "income" && entry.category !== "income"
+  );
   const zones = (["US", "KR"] as const)
     .filter((region) => props.region === "ALL" || props.region === region)
     .map((region) => {
       const regionEntries = entries.filter((entry) => entry.region === region);
-      const groups = HOUSEHOLD_CATEGORIES.map((cat) => {
-        const rows = regionEntries.filter((entry) => entry.category === cat.id);
-        const total = rows.reduce((sum, row) => sum + (row.kind === "income" ? row.amount : -row.amount), 0);
-        return { ...cat, rows, total };
-      }).filter((group) => group.rows.length > 0 || group.id === "income" || group.id === "housing");
+      const groups = HOUSEHOLD_CATEGORIES.filter((cat) => cat.id !== "income")
+        .map((cat) => {
+          const rows = regionEntries.filter((entry) => entry.category === cat.id);
+          const total = rows.reduce((sum, row) => sum + (row.kind === "income" ? row.amount : -row.amount), 0);
+          return { ...cat, rows, total };
+        })
+        .filter((group) => group.rows.length > 0 || group.id === "housing");
       const total = regionEntries.reduce((sum, row) => sum + (row.kind === "income" ? row.amount : -row.amount), 0);
       return { region, groups, total, count: regionEntries.length };
     });

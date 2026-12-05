@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { isSupabaseConfigured, supabaseProjectUrl } from "@/lib/blog/config";
+import { loadIncomeDocuments } from "./income-repository";
 import type {
   HouseholdAccount,
   HouseholdCompletion,
@@ -188,6 +189,7 @@ function emptySnapshot(setupSql?: string): HouseholdSnapshot {
     entries: [],
     completions: [],
     debtPayments: [],
+    incomeDocuments: [],
     setupSql,
   };
 }
@@ -209,12 +211,13 @@ export async function loadHouseholdSnapshot(): Promise<HouseholdSnapshot> {
   }
 
   try {
-    const [settingsRows, accountRows, entryRows, completionRows, paymentRows] = await Promise.all([
+    const [settingsRows, accountRows, entryRows, completionRows, paymentRows, incomeDocuments] = await Promise.all([
       rest<SettingsRow[]>("household_settings?select=*&limit=1"),
       rest<AccountRow[]>("household_accounts?select=*&order=region.asc"),
       rest<EntryRow[]>("household_entries?select=*&is_active=eq.true&order=day_of_month.asc"),
       rest<CompletionRow[]>("household_completions?select=*&order=occur_date.desc&limit=500"),
       rest<PaymentRow[]>("household_debt_payments?select=*&order=paid_on.desc&limit=200"),
+      loadIncomeDocuments(),
     ]);
 
     return {
@@ -226,6 +229,7 @@ export async function loadHouseholdSnapshot(): Promise<HouseholdSnapshot> {
       entries: entryRows.map(mapEntry),
       completions: completionRows.map(mapCompletion),
       debtPayments: paymentRows.map(mapPayment),
+      incomeDocuments,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
