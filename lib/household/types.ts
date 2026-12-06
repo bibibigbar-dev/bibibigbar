@@ -4,6 +4,7 @@ export type HouseholdKind = "income" | "expense";
 export type HouseholdRepeat = "monthly" | "weekly" | "biweekly" | "once";
 export type HouseholdTab = "calendar" | "list" | "income" | "cash" | "debt";
 export type HouseholdIncomeItemKind = "earning" | "deduction" | "contribution" | "other";
+export type HouseholdLoanPaymentType = "principal" | "interest" | "combined";
 
 export interface HouseholdEntry {
   id: string;
@@ -23,6 +24,7 @@ export interface HouseholdEntry {
   debtBalance: number | null;
   debtRate: number | null;
   creditLimit: number | null;
+  loanPaymentType: HouseholdLoanPaymentType | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -119,4 +121,5 @@ export interface HouseholdEntryInput {
   debtBalance?: number | null;
   debtRate?: number | null;
   creditLimit?: number | null;
+  loanPaymentType?: HouseholdLoanPaymentType | null;
 }

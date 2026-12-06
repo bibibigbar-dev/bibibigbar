@@ -10,7 +10,14 @@ import {
   updateHouseholdAccountAction,
 } from "@/lib/actions/household";
 import { IncomeView } from "@/components/household/income-view";
-import { DAYS_OF_WEEK, HOUSEHOLD_CATEGORIES, REGION_BG, REGION_DOT, categoryMeta } from "@/lib/household/constants";
+import {
+  DAYS_OF_WEEK,
+  HOUSEHOLD_CATEGORIES,
+  LOAN_PAYMENT_TYPES,
+  REGION_BG,
+  REGION_DOT,
+  categoryMeta,
+} from "@/lib/household/constants";
 import {
   daysInMonth,
   entryColor,
@@ -29,6 +36,7 @@ import { getSiteCopy } from "@/lib/site-copy";
 import type {
   HouseholdEntry,
   HouseholdEntryInput,
+  HouseholdLoanPaymentType,
   HouseholdRegion,
   HouseholdSnapshot,
   HouseholdTab,
@@ -55,6 +63,7 @@ interface FormState {
   debtBalance: string;
   debtRate: string;
   creditLimit: string;
+  loanPaymentType: HouseholdLoanPaymentType;
 }
 
 const emptyForm = (): FormState => ({
@@ -63,7 +72,7 @@ const emptyForm = (): FormState => ({
   region: "US",
   kind: "expense",
   category: "other",
-  dayOfMonth: String(new Date().getDate()),
+  dayOfMonth: "",
   repeatRule: "monthly",
   dayOfWeek: "0",
   startDate: "",
@@ -72,6 +81,7 @@ const emptyForm = (): FormState => ({
   debtBalance: "",
   debtRate: "",
   creditLimit: "",
+  loanPaymentType: "combined",
 });
 
 export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
@@ -126,7 +136,15 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
   }
 
   function openCreate(defaults?: Partial<FormState>) {
-    setForm({ ...emptyForm(), ...defaults });
+    const next = { ...emptyForm(), ...defaults };
+    if (next.category === "income" || next.kind === "income") {
+      next.category = "income";
+      next.kind = "income";
+    } else {
+      next.kind = "expense";
+      if (next.category === "income") next.category = "other";
+    }
+    setForm(next);
     setFormOpen(true);
   }
 
@@ -147,6 +165,7 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
       debtBalance: entry.debtBalance == null ? "" : String(entry.debtBalance),
       debtRate: entry.debtRate == null ? "" : String(entry.debtRate),
       creditLimit: entry.creditLimit == null ? "" : String(entry.creditLimit),
+      loanPaymentType: entry.loanPaymentType || "combined",
     });
     setFormOpen(true);
   }
@@ -154,22 +173,25 @@ export function HouseholdApp({ initial, locale }: HouseholdAppProps) {
   function submitForm() {
     setError("");
     const amount = Number(form.amount.replace(/,/g, ""));
+    const isDebtCategory = form.category === "loan" || form.category === "card";
     const payload: HouseholdEntryInput = {
       id: form.id,
       name: form.name,
       amount: isNaN(amount) ? 0 : amount,
       region: form.region,
-      kind: form.category === "income" ? "income" : form.kind,
+      kind: form.category === "income" ? "income" : "expense",
       category: form.category,
       dayOfMonth: Math.min(31, Math.max(1, Number(form.dayOfMonth) || 1)),
       repeatRule: form.repeatRule,
       dayOfWeek: (form.repeatRule === "weekly" || form.repeatRule === "biweekly") ? Number(form.dayOfWeek) : null,
-      startDate: form.startDate || null,
-      endDate: form.endDate || null,
+      startDate: isDebtCategory ? null : form.startDate || null,
+      endDate: isDebtCategory ? null : form.endDate || null,
       note: form.note,
       debtBalance: form.category === "loan" && form.debtBalance ? Number(form.debtBalance) : null,
       debtRate: form.category === "loan" && form.debtRate ? Number(form.debtRate) : null,
       creditLimit: form.category === "card" && form.creditLimit ? Number(form.creditLimit) : null,
+      loanPaymentType:
+        form.category === "loan" && form.region === "KR" ? form.loanPaymentType : null,
     };
     startTransition(async () => {
       try {
@@ -894,7 +916,17 @@ function DebtView(props: {
             <div className="debt-detail-head">
               <div>
                 <div className="muted">
-                  {active.region} · 대출/카드 {active.debtRate != null ? `· 연 ${active.debtRate}%` : ""}
+                  {active.region} · {active.category === "loan" ? "대출" : "카드"}
+                  {active.debtRate != null ? ` · 연 ${active.debtRate}%` : ""}
+                  {active.region === "KR" && active.loanPaymentType
+                    ? ` · ${
+                        active.loanPaymentType === "principal"
+                          ? props.t.form.loanPrincipal
+                          : active.loanPaymentType === "interest"
+                            ? props.t.form.loanInterest
+                            : props.t.form.loanCombined
+                      }`
+                    : ""}
                 </div>
                 <h3>{active.name}</h3>
               </div>
@@ -963,13 +995,23 @@ function EntryModal(props: {
   onDelete?: () => void;
 }) {
   const currency = props.form.region === "KR" ? "KRW" : "USD";
+  const isIncome = props.form.category === "income" || props.form.kind === "income";
+  const isDebtCategory = props.form.category === "loan" || props.form.category === "card";
+  const expenseCategories = HOUSEHOLD_CATEGORIES.filter((cat) => cat.id !== "income");
+  const title = isIncome
+    ? props.form.id
+      ? props.t.form.editIncomeTitle
+      : props.t.form.addIncomeTitle
+    : props.form.id
+      ? props.t.form.editTitle
+      : props.t.form.addTitle;
 
   return (
     <div className="household-modal-backdrop" onClick={props.onClose}>
       <div className="household-modal" onClick={(e) => e.stopPropagation()}>
         <div className="household-modal-head">
           <div>
-            <strong>{props.form.id ? props.t.form.editTitle : props.t.form.addTitle}</strong>
+            <strong>{title}</strong>
           </div>
           <button type="button" onClick={props.onClose}>
             ✕
@@ -993,36 +1035,41 @@ function EntryModal(props: {
               ))}
             </div>
           </div>
-          <label>
-            {props.t.form.category}
-            <select
-              value={props.form.category}
-              onChange={(e) =>
-                props.setForm((current) => {
-                  const cat = HOUSEHOLD_CATEGORIES.find((c) => c.id === e.target.value);
-                  return {
-                    ...current,
-                    category: e.target.value,
-                    kind: cat?.kind || "expense",
-                  };
-                })
-              }
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                fontSize: "inherit",
-                width: "100%",
-              }}
-            >
-              {HOUSEHOLD_CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isIncome ? (
+            <label>
+              {props.t.form.category}
+              <div className="amount is-readonly">
+                <input value={props.t.income} readOnly />
+              </div>
+            </label>
+          ) : (
+            <label>
+              {props.t.form.category}
+              <div className="amount">
+                <select
+                  value={props.form.category === "income" ? "other" : props.form.category}
+                  onChange={(e) =>
+                    props.setForm((current) => {
+                      const cat = expenseCategories.find((c) => c.id === e.target.value);
+                      return {
+                        ...current,
+                        category: e.target.value,
+                        kind: cat?.kind || "expense",
+                        startDate: e.target.value === "loan" || e.target.value === "card" ? "" : current.startDate,
+                        endDate: e.target.value === "loan" || e.target.value === "card" ? "" : current.endDate,
+                      };
+                    })
+                  }
+                >
+                  {expenseCategories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </label>
+          )}
           <div className="grid-2">
             <label>
               {props.t.form.name}
@@ -1050,125 +1097,156 @@ function EntryModal(props: {
               </div>
             </label>
           </div>
-          <label>
-            {props.t.form.repeat}
-            <select
-              value={props.form.repeatRule}
-              onChange={(e) =>
-                props.setForm((current) => ({
-                  ...current,
-                  repeatRule: e.target.value as "monthly" | "weekly" | "biweekly" | "once",
-                }))
-              }
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                fontSize: "inherit",
-                width: "100%",
-              }}
+          <div className="field">
+            <span>
+              {props.t.form.repeat}
+              {props.form.repeatRule === "monthly" ? ` · ${props.t.form.date}` : ""}
+              {props.form.repeatRule === "weekly" || props.form.repeatRule === "biweekly"
+                ? ` · ${props.t.form.dayOfWeek}`
+                : ""}
+            </span>
+            <div
+              className={`repeat-date-row ${
+                props.form.repeatRule === "once"
+                  ? "is-once"
+                  : props.form.repeatRule === "monthly"
+                    ? "is-monthly"
+                    : "is-weekly"
+              }`}
             >
-              <option value="monthly">{props.t.form.monthly}</option>
-              <option value="weekly">{props.t.form.weekly}</option>
-              <option value="biweekly">{props.t.form.biweekly}</option>
-              <option value="once">{props.t.form.once}</option>
-            </select>
-          </label>
-          {props.form.repeatRule === "monthly" && (
-            <label>
-              {props.t.form.date} ({props.t.dayLabel})
-              <input
-                value={props.form.dayOfMonth}
-                onChange={(e) => props.setForm((current) => ({ ...current, dayOfMonth: e.target.value }))}
-                inputMode="numeric"
-                style={{
-                  height: "42px",
-                  border: "1px solid #cfcbc2",
-                  padding: "0 12px",
-                  background: "#fff",
-                  width: "100%",
-                }}
-              />
-            </label>
-          )}
-          {(props.form.repeatRule === "weekly" || props.form.repeatRule === "biweekly") && (
-            <label>
-              {props.t.form.dayOfWeek}
-              <select
-                value={props.form.dayOfWeek}
-                onChange={(e) => props.setForm((current) => ({ ...current, dayOfWeek: e.target.value }))}
-                style={{
-                  height: "42px",
-                  border: "1px solid #cfcbc2",
-                  padding: "0 12px",
-                  background: "#fff",
-                  fontSize: "inherit",
-                  width: "100%",
-                }}
-              >
-                {DAYS_OF_WEEK.map((day) => (
-                  <option key={day.value} value={day.value}>
-                    {day.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            {props.t.form.startDate}
-            <input
-              type="date"
-              value={props.form.startDate}
-              onChange={(e) => props.setForm((current) => ({ ...current, startDate: e.target.value }))}
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                width: "100%",
-                fontSize: "16px",
-              }}
-            />
-          </label>
-          <label>
-            {props.t.form.endDate} ({props.t.form.endDateOptional})
-            <input
-              type="date"
-              value={props.form.endDate}
-              onChange={(e) => props.setForm((current) => ({ ...current, endDate: e.target.value }))}
-              style={{
-                height: "42px",
-                border: "1px solid #cfcbc2",
-                padding: "0 12px",
-                background: "#fff",
-                width: "100%",
-                fontSize: "16px",
-              }}
-            />
-          </label>
+              <div className="amount repeat-select">
+                <select
+                  value={props.form.repeatRule}
+                  onChange={(e) =>
+                    props.setForm((current) => ({
+                      ...current,
+                      repeatRule: e.target.value as "monthly" | "weekly" | "biweekly" | "once",
+                    }))
+                  }
+                >
+                  <option value="monthly">{props.t.form.monthly}</option>
+                  <option value="weekly">{props.t.form.weekly}</option>
+                  <option value="biweekly">{props.t.form.biweekly}</option>
+                  <option value="once">{props.t.form.once}</option>
+                </select>
+              </div>
+              {props.form.repeatRule === "monthly" ? (
+                <div className="day-picker">
+                  <button
+                    type="button"
+                    className={props.form.dayOfMonth === "1" ? "is-active" : ""}
+                    onClick={() => props.setForm((current) => ({ ...current, dayOfMonth: "1" }))}
+                  >
+                    {props.t.form.dayFirst}
+                  </button>
+                  <button
+                    type="button"
+                    className={props.form.dayOfMonth === "31" ? "is-active" : ""}
+                    onClick={() => props.setForm((current) => ({ ...current, dayOfMonth: "31" }))}
+                  >
+                    {props.t.form.dayLast}
+                  </button>
+                  <div className="amount day-picker-custom">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={props.form.dayOfMonth}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 2);
+                        const next = raw && Number(raw) > 31 ? "31" : raw;
+                        props.setForm((current) => ({ ...current, dayOfMonth: next }));
+                      }}
+                      placeholder="15"
+                      aria-label={props.t.form.dayCustom}
+                    />
+                    <span>{props.t.dayLabel}</span>
+                  </div>
+                </div>
+              ) : null}
+              {props.form.repeatRule === "weekly" || props.form.repeatRule === "biweekly" ? (
+                <div className="amount day-of-week-select">
+                  <select
+                    value={props.form.dayOfWeek}
+                    onChange={(e) => props.setForm((current) => ({ ...current, dayOfWeek: e.target.value }))}
+                  >
+                    {DAYS_OF_WEEK.map((day) => (
+                      <option key={day.value} value={day.value}>
+                        {day.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </div>
+          </div>
+          {!isDebtCategory ? (
+            <div className="grid-2">
+              <label>
+                {props.t.form.startDate}
+                <div className="amount">
+                  <input
+                    type="date"
+                    value={props.form.startDate}
+                    onChange={(e) => props.setForm((current) => ({ ...current, startDate: e.target.value }))}
+                  />
+                </div>
+              </label>
+              <label>
+                {props.t.form.endDate} ({props.t.form.endDateOptional})
+                <div className="amount">
+                  <input
+                    type="date"
+                    value={props.form.endDate}
+                    onChange={(e) => props.setForm((current) => ({ ...current, endDate: e.target.value }))}
+                  />
+                </div>
+              </label>
+            </div>
+          ) : null}
           {props.form.category === "loan" ? (
-            <div className="grid-2 debt-extra">
-              <label>
-                {props.t.form.debtBalance}
-                <div className="amount">
-                  <span>{currency === "USD" ? "$" : "₩"}</span>
-                  <input
-                    value={props.form.debtBalance}
-                    onChange={(e) => props.setForm((current) => ({ ...current, debtBalance: e.target.value }))}
-                  />
+            <div className="debt-extra" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {props.form.region === "KR" ? (
+                <div className="field">
+                  <span>{props.t.form.loanPaymentType}</span>
+                  <div className="loan-payment-types">
+                    {LOAN_PAYMENT_TYPES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={props.form.loanPaymentType === item.id ? "is-active" : ""}
+                        onClick={() =>
+                          props.setForm((current) => ({ ...current, loanPaymentType: item.id }))
+                        }
+                      >
+                        {props.t.form[item.labelKey]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </label>
-              <label>
-                {props.t.form.debtRate}
-                <div className="amount">
-                  <input
-                    value={props.form.debtRate}
-                    onChange={(e) => props.setForm((current) => ({ ...current, debtRate: e.target.value }))}
-                  />
-                  <span>%</span>
-                </div>
-              </label>
+              ) : null}
+              <div className="grid-2">
+                <label>
+                  {props.t.form.debtBalance}
+                  <div className="amount">
+                    <span>{currency === "USD" ? "$" : "₩"}</span>
+                    <input
+                      value={props.form.debtBalance}
+                      onChange={(e) => props.setForm((current) => ({ ...current, debtBalance: e.target.value }))}
+                    />
+                  </div>
+                </label>
+                <label>
+                  {props.t.form.debtRate}
+                  <div className="amount">
+                    <input
+                      value={props.form.debtRate}
+                      onChange={(e) => props.setForm((current) => ({ ...current, debtRate: e.target.value }))}
+                    />
+                    <span>%</span>
+                  </div>
+                </label>
+              </div>
             </div>
           ) : null}
           {props.form.category === "card" ? (
@@ -1188,11 +1266,14 @@ function EntryModal(props: {
           ) : null}
           <label>
             {props.t.form.note}
-            <input
-              value={props.form.note}
-              onChange={(e) => props.setForm((current) => ({ ...current, note: e.target.value }))}
-              placeholder={props.t.form.noteOptional}
-            />
+            <div className="amount">
+              <input
+                value={props.form.note}
+                onChange={(e) => props.setForm((current) => ({ ...current, note: e.target.value }))}
+                placeholder={props.t.form.noteOptional}
+                style={{ textAlign: "left" }}
+              />
+            </div>
           </label>
         </div>
         <div className="household-modal-foot">
@@ -1203,7 +1284,8 @@ function EntryModal(props: {
               </button>
             ) : (
               <span className="muted">
-                {props.form.name || props.t.newItem} · {props.t.listRepeat.monthly} {props.form.dayOfMonth || "—"}{props.t.dayLabel}
+                {props.form.name || props.t.newItem} · {props.t.listRepeat.monthly} {props.form.dayOfMonth || "—"}
+                {props.t.dayLabel}
               </span>
             )}
           </div>

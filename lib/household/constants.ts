@@ -35,3 +35,9 @@ export const DAYS_OF_WEEK = [
   { value: 5, label: "금요일", short: "금" },
   { value: 6, label: "토요일", short: "토" },
 ];
+
+export const LOAN_PAYMENT_TYPES = [
+  { id: "principal" as const, labelKey: "loanPrincipal" as const },
+  { id: "interest" as const, labelKey: "loanInterest" as const },
+  { id: "combined" as const, labelKey: "loanCombined" as const },
+];

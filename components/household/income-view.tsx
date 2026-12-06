@@ -145,9 +145,13 @@ export function IncomeView(props: IncomeViewProps) {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div>{formatMoney(entry.amount, entry.currency)}</div>
-                  <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 6 }}>
-                    <button type="button" onClick={() => props.onEditIncome(entry)}>{props.t.listActions.edit}</button>
-                    <button type="button" onClick={() => props.onDeleteIncome(entry.id)}>{props.t.listActions.delete}</button>
+                  <div className="row-actions" style={{ justifyContent: "flex-end", marginTop: 6 }}>
+                    <button type="button" onClick={() => props.onEditIncome(entry)}>
+                      {props.t.listActions.edit}
+                    </button>
+                    <button type="button" onClick={() => props.onDeleteIncome(entry.id)}>
+                      {props.t.listActions.delete}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -214,7 +218,7 @@ export function IncomeView(props: IncomeViewProps) {
                     <h3 style={{ margin: 0 }}>{selected.employer || selected.fileName}</h3>
                     <div className="muted">{selected.employeeName}</div>
                   </div>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div className="row-actions">
                     <button type="button" onClick={() => handleDownload(selected)} disabled={busy}>
                       {props.t.incomeTab.download}
                     </button>
